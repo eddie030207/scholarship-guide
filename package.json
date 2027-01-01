@@ -1,0 +1,28 @@
+{
+  "name": "scholarship-guide",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "부산대 AI 부트캠프 장학금의 자격, 서류, 마감을 근거 공지와 함께 안내하는 웹앱",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "node --test",
+    "check:sources": "node scripts/check-sources.mjs"
+  },
+  "dependencies": {
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.1.2"
+  }
+}

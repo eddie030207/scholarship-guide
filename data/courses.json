@@ -1,0 +1,179 @@
+{
+  "checkedAt": "2027-01-01",
+  "sourceId": "notice-track-apply",
+  "departments": [
+    { "id": "cse", "name": "정보컴퓨터공학부, 인공지능전공" },
+    { "id": "ie", "name": "산업공학과" },
+    { "id": "other", "name": "그 밖의 학과" }
+  ],
+  "tracks": [
+    {
+      "id": "cloud",
+      "name": "클라우드 AI",
+      "departments": ["cse"],
+      "courses": {
+        "beginner": ["intro-ai", "ai-programming"],
+        "intermediate": ["ai-sprint", "computer-algorithm", "computer-network", "machine-learning", "data-mining"],
+        "advanced": ["embedded-system", "cloud-computing", "quantum-computing", "intelligent-iot"],
+        "intermediateImmersion": [],
+        "advancedImmersion": ["cloud-pbl"]
+      },
+      "pblCourses": ["ai-sprint", "embedded-system", "intelligent-iot"]
+    },
+    {
+      "id": "physical",
+      "name": "피지컬 AI",
+      "departments": ["cse"],
+      "courses": {
+        "beginner": ["intro-ai", "ai-programming"],
+        "intermediate": ["ai-sprint", "computer-algorithm", "computer-network", "machine-learning", "data-mining"],
+        "advanced": ["embedded-system", "iot", "reinforcement-learning", "intelligent-iot"],
+        "intermediateImmersion": [],
+        "advancedImmersion": ["ondevice-pbl", "robotics-pbl"]
+      },
+      "pblCourses": ["ai-sprint", "embedded-system", "intelligent-iot"]
+    },
+    {
+      "id": "generative",
+      "name": "생성형 AI",
+      "departments": ["cse"],
+      "courses": {
+        "beginner": ["intro-ai", "ai-programming"],
+        "intermediate": ["ai-sprint", "computer-algorithm", "machine-learning", "data-mining", "visual-computing", "reinforcement-learning"],
+        "advanced": ["graph-data", "generative-model", "nlp", "multimodal-dl", "capstone"],
+        "intermediateImmersion": [],
+        "advancedImmersion": ["generative-pbl"]
+      },
+      "pblCourses": ["ai-sprint", "capstone"]
+    },
+    {
+      "id": "xr",
+      "name": "XR/공간컴퓨팅",
+      "departments": ["cse"],
+      "courses": {
+        "beginner": ["intro-ai", "ai-programming"],
+        "intermediate": ["ai-sprint", "computer-algorithm", "machine-learning", "data-mining", "deep-learning-programming", "visual-computing"],
+        "advanced": ["computer-graphics", "virtual-reality", "hci", "capstone"],
+        "intermediateImmersion": [],
+        "advancedImmersion": ["xr-pbl"]
+      },
+      "pblCourses": ["ai-sprint", "capstone"]
+    },
+    {
+      "id": "security",
+      "name": "AI융합보안",
+      "departments": ["cse"],
+      "courses": {
+        "beginner": ["intro-ai", "ai-programming"],
+        "intermediate": ["ai-sprint", "computer-algorithm", "information-security", "machine-learning", "data-mining"],
+        "advanced": ["network-security", "blockchain", "ai-security", "mobility-security", "capstone"],
+        "intermediateImmersion": [],
+        "advancedImmersion": ["security-pbl"]
+      },
+      "pblCourses": ["ai-sprint", "capstone"]
+    },
+    {
+      "id": "industrial",
+      "name": "산업 AI",
+      "departments": ["ie"],
+      "courses": {
+        "beginner": ["industrial-data-science"],
+        "intermediate": ["ai-sprint", "manufacturing", "operations-management", "data-mining", "intro-ai", "quality-management"],
+        "advanced": ["supply-chain", "smart-manufacturing", "deep-learning", "reinforcement-learning"],
+        "intermediateImmersion": [],
+        "advancedImmersion": ["industrial-pbl"]
+      },
+      "pblCourses": ["ai-sprint", "smart-manufacturing", "deep-learning", "reinforcement-learning"]
+    },
+    {
+      "id": "fusion",
+      "name": "융합 AI",
+      "departments": ["cse", "ie", "other"],
+      "courses": {
+        "beginner": ["ai-community"],
+        "intermediate": ["ai-sprint"],
+        "advanced": [],
+        "intermediateImmersion": ["deep-learning-pbl", "data-analysis-pbl"],
+        "advancedImmersion": []
+      },
+      "pblCourses": ["ai-sprint"]
+    }
+  ],
+  "unclear": [
+    {
+      "courseId": "deep-learning-pbl",
+      "slot": "intermediateImmersion",
+      "trackIds": ["cloud", "physical", "generative", "xr", "security", "industrial"],
+      "conflictId": "mid-immersion"
+    },
+    {
+      "courseId": "data-mining",
+      "slot": "beginner",
+      "trackIds": ["fusion"],
+      "conflictId": "fusion-basic-course"
+    }
+  ],
+  "models": {
+    "basic": [
+      { "id": "basic-1", "name": "이수모델 1", "needs": { "beginner": 1 } }
+    ],
+    "intermediate": [
+      { "id": "intermediate-1", "name": "이수모델 1", "needs": { "intermediate": 3 }, "mustInclude": ["ai-sprint"] },
+      { "id": "intermediate-2", "name": "이수모델 2", "needs": { "intermediateImmersion": 1 } }
+    ],
+    "advanced": [
+      { "id": "advanced-1", "name": "이수모델 1", "needs": { "beginner": 1, "intermediateImmersion": 1, "advancedImmersion": 1 } },
+      { "id": "advanced-2", "name": "이수모델 2", "needs": { "beginner": 1, "advanced": 3, "advancedImmersion": 1 } },
+      { "id": "advanced-3", "name": "이수모델 3", "needs": { "beginner": 1, "intermediate": 3, "advancedImmersion": 1 } },
+      { "id": "advanced-4", "name": "이수모델 4", "needs": { "beginner": 1, "intermediateImmersion": 1, "advanced": 3 } },
+      { "id": "advanced-5", "name": "이수모델 5", "needs": { "beginner": 1, "intermediate": 3, "advanced": 3 }, "needsPbl": true }
+    ]
+  },
+  "courses": [
+    { "id": "intro-ai", "name": "인공지능개론", "kind": "regular" },
+    { "id": "ai-programming", "name": "AI프로그래밍", "kind": "regular" },
+    { "id": "industrial-data-science", "name": "산업데이터과학", "kind": "regular" },
+    { "id": "ai-community", "name": "AI활용지역사회문제해결", "kind": "regular", "aliases": ["AI활용과지역사회문제해결"] },
+    { "id": "ai-sprint", "name": "AI 스프린트 PBL", "kind": "regular" },
+    { "id": "computer-algorithm", "name": "컴퓨터알고리즘", "kind": "regular" },
+    { "id": "computer-network", "name": "컴퓨터네트워크", "kind": "regular" },
+    { "id": "machine-learning", "name": "머신러닝", "kind": "regular" },
+    { "id": "data-mining", "name": "데이터마이닝", "kind": "regular" },
+    { "id": "visual-computing", "name": "시각컴퓨팅", "kind": "regular" },
+    { "id": "reinforcement-learning", "name": "강화학습개론", "kind": "regular" },
+    { "id": "deep-learning-programming", "name": "딥러닝프로그래밍", "kind": "regular" },
+    { "id": "information-security", "name": "정보보안", "kind": "regular" },
+    { "id": "manufacturing", "name": "제조공학", "kind": "regular" },
+    { "id": "operations-management", "name": "생산운영관리", "kind": "regular" },
+    { "id": "quality-management", "name": "품질경영", "kind": "regular" },
+    { "id": "embedded-system", "name": "임베디드시스템설계및실험", "kind": "regular" },
+    { "id": "cloud-computing", "name": "클라우드컴퓨팅", "kind": "regular" },
+    { "id": "intelligent-iot", "name": "지능형IoT플랫폼", "kind": "regular" },
+    { "id": "quantum-computing", "name": "양자컴퓨팅및정보의기초", "kind": "regular" },
+    { "id": "iot", "name": "사물인터넷", "kind": "regular" },
+    { "id": "graph-data", "name": "그래프데이터분석", "kind": "regular" },
+    { "id": "generative-model", "name": "생성모델", "kind": "regular" },
+    { "id": "nlp", "name": "자연어처리", "kind": "regular" },
+    { "id": "multimodal-dl", "name": "멀티모달딥러닝", "kind": "regular" },
+    { "id": "computer-graphics", "name": "컴퓨터그래픽스", "kind": "regular" },
+    { "id": "virtual-reality", "name": "가상현실개론", "kind": "regular" },
+    { "id": "hci", "name": "인간컴퓨팅상호작용", "kind": "regular" },
+    { "id": "capstone", "name": "캡스톤디자인", "kind": "regular" },
+    { "id": "network-security", "name": "네트워크보안", "kind": "regular" },
+    { "id": "blockchain", "name": "블록체인", "kind": "regular" },
+    { "id": "ai-security", "name": "인공지능보안", "kind": "regular" },
+    { "id": "mobility-security", "name": "모빌리티보안", "kind": "regular" },
+    { "id": "supply-chain", "name": "공급사슬관리", "kind": "regular" },
+    { "id": "smart-manufacturing", "name": "스마트제조", "kind": "regular" },
+    { "id": "deep-learning", "name": "딥러닝", "kind": "regular" },
+    { "id": "cloud-pbl", "name": "클라우드 AI PBL", "kind": "immersion" },
+    { "id": "ondevice-pbl", "name": "온디바이스 AI PBL", "kind": "immersion" },
+    { "id": "robotics-pbl", "name": "로보틱스 AI PBL", "kind": "immersion" },
+    { "id": "generative-pbl", "name": "생성형 AI PBL", "kind": "immersion" },
+    { "id": "xr-pbl", "name": "XR PBL", "kind": "immersion" },
+    { "id": "security-pbl", "name": "AI융합보안 PBL", "kind": "immersion" },
+    { "id": "industrial-pbl", "name": "산업 AI PBL", "kind": "immersion" },
+    { "id": "deep-learning-pbl", "name": "딥러닝 PBL", "kind": "immersion", "aliases": ["NVIDIA 딥러닝 PBL"] },
+    { "id": "data-analysis-pbl", "name": "데이터분석 PBL", "kind": "immersion" }
+  ]
+}

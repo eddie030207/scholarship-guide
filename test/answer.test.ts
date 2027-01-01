@@ -1,0 +1,177 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { answerQuestion, type Ai, type Chat, type ChatMessage } from '../src/lib/answer.ts';
+import { createAi, readSettings } from '../src/lib/chat.ts';
+import { buildKnowledge } from '../src/lib/knowledge.ts';
+import { maskPersonal } from '../src/lib/mask.ts';
+import { createSearch } from '../src/lib/search.ts';
+
+const read = (path: string) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
+const knowledge = buildKnowledge(
+  read('data/passages.json').passages,
+  read('data/programs.json'),
+  read('data/sources.json').sources,
+);
+const search = createSearch(knowledge, read('data/aliases.json'));
+const ask = (question: string, ai: Ai | null) => answerQuestion(question, knowledge, search, ai);
+
+interface Question {
+  q: string;
+  expect?: string[];
+}
+const questions: Question[] = read('test/questions.json');
+const answerable = questions.filter((question) => question.expect);
+
+/** 기대한 문단 중 하나라도 limit위 안에 나온 질문의 비율이다. */
+const foundWithin = (limit: number) =>
+  answerable.filter(({ q, expect }) => search(q, limit).some((hit) => expect!.includes(hit.item.id))).length /
+  answerable.length;
+
+test('답이 있는 질문은 모두 AI가 읽는 6위 안에, 95% 이상이 3위 안에 알맞은 공지가 나온다', () => {
+  assert.equal(foundWithin(6), 1);
+  assert.ok(foundWithin(3) >= 0.95, String(foundWithin(3)));
+});
+
+const QUESTION = '마일스톤 장학금 금액은 어떻게 되나요?';
+const noPick: Chat = async () => '{"picks": []}';
+const reply =
+  (answer: string, cites: number[]): Chat =>
+  async () =>
+    JSON.stringify({ answerable: true, answer, cites });
+
+test('근거 번호가 맞고 숫자가 근거에 있으면 답을 내보낸다', async () => {
+  const write = reply('공지에는 S등급 50만 원, A등급 300,000원으로 되어 있습니다.', [1]);
+  const result = await ask(QUESTION, { pick: noPick, write });
+  assert.equal(result.kind, 'answer');
+  assert.equal(result.passages[0].id, 'milestone-amount');
+});
+
+test('근거에 없는 숫자가 있으면 답을 버리고 공지만 보여 준다', async () => {
+  const result = await ask(QUESTION, { pick: noPick, write: reply('S등급은 70만 원입니다.', [1]) });
+  assert.equal(result.kind, 'passages');
+  assert.equal(result.text, null);
+});
+
+test('근거 번호가 없거나 목록에 없는 번호면 답을 버린다', async () => {
+  for (const cites of [[], [99], [0]]) {
+    const result = await ask(QUESTION, { pick: noPick, write: reply('S등급은 50만 원입니다.', cites) });
+    assert.equal(result.kind, 'passages');
+  }
+});
+
+test('AI가 제목으로 고른 문단을 낱말로 찾은 문단보다 먼저 쓴다', async () => {
+  const wanted = knowledge.findIndex((item) => item.id === 'two-milestones') + 1;
+  const pick: Chat = async () => JSON.stringify({ picks: [wanted, 999, 'x'] });
+  const write = reply('소속 사업단의 신청 창에 내야 합니다.', [1]);
+  const result = await ask('증빙 아무 창에나 내도 됨?', { pick, write });
+  assert.equal(result.kind, 'answer');
+  assert.equal(result.passages[0].id, 'two-milestones');
+});
+
+test('고르는 AI가 실패해도 낱말로 찾은 문단으로 답한다', async () => {
+  const pick: Chat = async () => Promise.reject(new Error('429'));
+  const result = await ask(QUESTION, { pick, write: reply('S등급은 50만 원입니다.', [1]) });
+  assert.equal(result.kind, 'answer');
+});
+
+test('AI가 답이 없다고 하면 담당 팀을 안내한다', async () => {
+  const write: Chat = async () => '생각해 보겠습니다. { "answerable": false }';
+  assert.equal((await ask('마일스톤 순위를 볼 수 있나요?', { pick: noPick, write })).kind, 'none');
+  assert.equal((await ask('오늘 학식 메뉴 뭐야', { pick: noPick, write })).kind, 'none');
+});
+
+test('AI가 실패하거나 엉뚱한 모양으로 답하거나 꺼져 있어도 공지는 보여 준다', async () => {
+  const broken: (Ai | null)[] = [
+    { pick: noPick, write: async () => Promise.reject(new Error('429')) },
+    { pick: async () => '모르겠습니다.', write: async () => '모르겠습니다.' },
+    null,
+  ];
+  for (const ai of broken) {
+    const result = await ask(QUESTION, ai);
+    assert.equal(result.kind, 'passages');
+    assert.equal(result.passages[0].id, 'milestone-amount');
+  }
+});
+
+test('공지와 겹치는 낱말이 거의 없고 AI도 없으면 답이 없다고 한다', async () => {
+  assert.equal((await ask('파이썬으로 정렬 코드 짜줘', null)).kind, 'none');
+});
+
+test('쓰지 않기로 한 문자는 바꿔서 내보낸다', async () => {
+  const write = reply('S\u00b7A\u00b7B등급이 있습니다 \u2014 공지를 확인하세요.', [1]);
+  const result = await ask(QUESTION, { pick: noPick, write });
+  assert.equal(result.text, 'S/A/B등급이 있습니다, 공지를 확인하세요.');
+});
+
+test('개인정보는 두 단계 모두 AI에 가기 전에 가린다', async () => {
+  const sent: ChatMessage[] = [];
+  const record =
+    (answer: string): Chat =>
+    async (messages) => {
+      sent.push(...messages);
+      return answer;
+    };
+  await ask('학번 202312345, 010-1234-5678, me@example.com인데 중급형 장학금 금액은?', {
+    pick: record('{"picks": []}'),
+    write: record('{"answerable": false}'),
+  });
+  const text = sent.map((message) => message.content).join('\n');
+  assert.equal(sent.length, 4);
+  assert.doesNotMatch(text, /202312345|010-1234-5678|me@example/);
+  assert.equal(text.match(/\[학번\], \[전화번호\], \[이메일\]/g)?.length, 2);
+});
+
+test('가림 표시는 검색에 쓰지 않는다', async () => {
+  const result = await ask('010-1234-5678인데 마일스톤 장학금 금액은 어떻게 되나요?', null);
+  assert.equal(result.passages[0].id, 'milestone-amount');
+});
+
+test('가리기는 날짜와 금액을 건드리지 않는다', () => {
+  const plain = '2027-01-10까지 1,000,000원, 3/4학년, 50% 이상, 2026.12.31';
+  assert.equal(maskPersonal(plain), plain);
+  assert.equal(maskPersonal('990101-1234567'), '[주민등록번호]');
+  assert.equal(maskPersonal('계좌 123-4567-8901-23'), '계좌 [번호]');
+});
+
+test('설정이 하나라도 없으면 AI를 끈다', () => {
+  assert.equal(readSettings({ AI_BASE_URL: 'https://ai.example/v1', AI_MODELS: 'a' }), null);
+});
+
+test('고르는 모델을 따로 정하지 않으면 답하는 모델을 같이 쓴다', () => {
+  const env = { AI_BASE_URL: 'https://ai.example/v1/', AI_API_KEY: 'k', AI_MODELS: 'a@none, b' };
+  const models = [
+    { name: 'a', effort: 'none' },
+    { name: 'b', effort: undefined },
+  ];
+  assert.deepEqual(readSettings(env), {
+    baseUrl: 'https://ai.example/v1',
+    apiKey: 'k',
+    pickModels: models,
+    writeModels: models,
+  });
+  assert.deepEqual(readSettings({ ...env, AI_PICK_MODELS: 'c@low' })?.pickModels, [{ name: 'c', effort: 'low' }]);
+});
+
+test('앞의 모델이 한도를 넘으면 다음 모델에 묻는다', async () => {
+  const asked: string[] = [];
+  const send = (async (_url: string, init: RequestInit) => {
+    const { model, reasoning_effort } = JSON.parse(String(init.body));
+    asked.push(`${model} ${reasoning_effort}`);
+    return model === 'a'
+      ? new Response('한도 초과', { status: 429 })
+      : Response.json({ choices: [{ message: { content: '{}' } }] });
+  }) as typeof fetch;
+  const ai = createAi(
+    {
+      baseUrl: 'https://ai.example/v1',
+      apiKey: 'k',
+      pickModels: [{ name: 'small' }],
+      writeModels: [{ name: 'a', effort: 'none' }, { name: 'b' }],
+    },
+    send,
+  );
+  assert.equal(await ai.write([]), '{}');
+  await ai.pick([]);
+  assert.deepEqual(asked, ['a none', 'b undefined', 'small undefined']);
+});

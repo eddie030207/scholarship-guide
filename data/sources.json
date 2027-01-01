@@ -1,0 +1,108 @@
+{
+  "checkedAt": "2027-01-01",
+  "sources": [
+    {
+      "id": "notice-track-apply",
+      "kind": "notice",
+      "title": "2026학년도 첨단산업 인재양성 부트캠프 트랙 이수 신청 및 서류 안내",
+      "postedAt": "2026-12-03",
+      "url": "https://swedu.pusan.ac.kr/bbs/swedu/2265/1490578/artclView.do",
+      "check": "html"
+    },
+    {
+      "id": "notice-basic",
+      "kind": "notice",
+      "title": "2026학년도 부트캠프 초급형 트랙 이수 신청 및 교육과정 만족도조사 안내",
+      "postedAt": "2026-12-30",
+      "note": "올라온 뒤 수정 표시 없이 내용이 추가됐습니다(2027-01-01 확인).",
+      "url": "https://swedu.pusan.ac.kr/bbs/swedu/2265/1495459/artclView.do",
+      "check": "html"
+    },
+    {
+      "id": "notice-milestone",
+      "kind": "notice",
+      "title": "2026학년도 첨단산업 인재양성 부트캠프 마일스톤 장학생 선발 안내",
+      "postedAt": "2026-11-17",
+      "url": "https://swedu.pusan.ac.kr/bbs/swedu/2265/1473760/artclView.do",
+      "check": "html"
+    },
+    {
+      "id": "notice-summer",
+      "kind": "notice",
+      "title": "2026학년도 여름계절학기 AI분야 첨단산업 인재양성 부트캠프 참여학생 모집 안내",
+      "postedAt": "2026-05-08",
+      "url": "https://swedu.pusan.ac.kr/bbs/swedu/2265/1440242/artclView.do",
+      "check": "html"
+    },
+    {
+      "id": "system-advanced",
+      "kind": "system",
+      "title": "AI역량지원시스템 이수신청 화면(고급형)",
+      "url": "https://swcss.pusan.ac.kr/bootcamp/completion",
+      "check": "system",
+      "pageId": 5
+    },
+    {
+      "id": "system-intermediate",
+      "kind": "system",
+      "title": "AI역량지원시스템 이수신청 화면(중급형)",
+      "url": "https://swcss.pusan.ac.kr/bootcamp/completion",
+      "check": "system",
+      "pageId": 4
+    },
+    {
+      "id": "system-basic",
+      "kind": "system",
+      "title": "AI역량지원시스템 이수신청 화면(초급형)",
+      "url": "https://swcss.pusan.ac.kr/bootcamp/completion",
+      "check": "system",
+      "pageId": 7
+    },
+    {
+      "id": "system-planner",
+      "kind": "system",
+      "title": "AI역량지원시스템 트랙 이수 가이드 화면",
+      "url": "https://swcss.pusan.ac.kr/my-page/completion-planner",
+      "check": "manual"
+    },
+    {
+      "id": "system-milestone",
+      "kind": "system",
+      "title": "AI역량지원시스템 마일스톤 안내 화면",
+      "url": "https://swcss.pusan.ac.kr/milestone",
+      "check": "html"
+    },
+    {
+      "id": "briefing",
+      "kind": "document",
+      "title": "부트캠프 2차 사업설명회 자료(PPT)",
+      "postedAt": "2026-10-29",
+      "url": "https://swedu.pusan.ac.kr/bbs/swedu/2265/1494505/artclView.do",
+      "check": "manual"
+    },
+    {
+      "id": "brochure",
+      "kind": "document",
+      "title": "부트캠프 브로슈어",
+      "postedAt": "2026-10-28",
+      "url": "https://swedu.pusan.ac.kr/bbs/swedu/2265/1494505/artclView.do",
+      "check": "manual"
+    },
+    {
+      "id": "form",
+      "kind": "document",
+      "title": "이수 신청 양식(활동계획서, 활동결과보고서, 장학금 신청서)",
+      "url": "https://swedu.pusan.ac.kr/bbs/swedu/2265/1490578/artclView.do",
+      "check": "manual"
+    },
+    {
+      "id": "national-guideline",
+      "kind": "guideline",
+      "title": "첨단산업 인재양성 부트캠프 사업관리 운영 지침(한국산업기술진흥원)",
+      "postedAt": "2024-09-03",
+      "note": "2024년 9월 3일 개정본입니다. 그 뒤 개정됐는지는 확인하지 못했습니다.",
+      "url": "https://www.nais.or.kr/boards/moodle?board=1&post=73",
+      "check": "manual"
+    }
+  ]
+}
