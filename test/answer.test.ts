@@ -55,8 +55,11 @@ test('근거에 없는 숫자가 있으면 답을 버리고 공지만 보여 준
 
 test('근거 번호가 없거나 목록에 없는 번호면 답을 버린다', async () => {
   for (const cites of [[], [99], [0]]) {
-    const result = await ask(QUESTION, { pick: noPick, write: reply('S등급은 50만 원입니다.', cites) });
-    assert.equal(result.kind, 'passages');
+    // 숫자가 없는 답도 근거 번호가 없으면 버린다.
+    for (const text of ['S등급은 50만 원입니다.', '공지에 적힌 대로 받습니다.']) {
+      const result = await ask(QUESTION, { pick: noPick, write: reply(text, cites) });
+      assert.equal(result.kind, 'passages');
+    }
   }
 });
 

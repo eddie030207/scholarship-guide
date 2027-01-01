@@ -112,6 +112,14 @@ test('이미 신청한 장학금이 있으면 초급형이 아니라 그 서류 
   assert.equal(first({ ...applied, picks: { 'ai-sprint': 'recent' } }, '2027-01-07'), 'track-intermediate supplement');
 });
 
+test('이미 신청한 장학금은 마일스톤 신청이 열려 있어도 먼저 알린다', () => {
+  // 과목이 모자라 보이는 4학년이라 마일스톤만 충족인 날이다.
+  const applied: Partial<Answers> = { appliedThisTerm: 'advanced', received: ['basic'], picks: {} };
+  const { recommendation, results } = plan(applied, '2026-12-30');
+  assert.equal(results.find((result) => result.programId === 'milestone')?.status, 'pass');
+  assert.equal(recommendation?.programId, 'track-advanced');
+});
+
 test('확인이 필요한 장학금이라도 마감이 늦은 초급형보다 먼저 알린다', () => {
   assert.equal(plan(SECOND_YEAR, '2027-01-04').recommendation?.programId, 'track-intermediate');
   assert.equal(plan(SECOND_YEAR, '2027-01-05').recommendation?.programId, 'track-basic');
