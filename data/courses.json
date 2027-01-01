@@ -113,6 +113,20 @@
       "conflictId": "fusion-basic-course"
     }
   ],
+  "guideOnly": [
+    {
+      "courseId": "computer-algorithm",
+      "modelId": "intermediate-1",
+      "trackIds": ["cloud"],
+      "conflictId": "cloud-required"
+    },
+    {
+      "courseId": "capstone",
+      "modelId": "advanced-5",
+      "trackIds": ["generative", "xr", "security"],
+      "conflictId": "advanced-pbl"
+    }
+  ],
   "models": {
     "basic": [
       { "id": "basic-1", "name": "이수모델 1", "needs": { "beginner": 1 } }

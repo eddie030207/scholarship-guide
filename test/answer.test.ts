@@ -68,6 +68,19 @@ test('어긋나는 안내가 있는 문단을 근거로 쓰면 AI가 말하지 �
   assert.ok(result.passages.some((item) => item.id === 'conflict-apply-deadline'));
 });
 
+test('AI가 꺼져 있어도 서류 보완을 물으면 서류 보완 기한이 다르다고 보여 준다', async () => {
+  for (const question of ['서류 보완 언제까지야?', '보완 서류 며칠까지 내요?']) {
+    const { passages } = await ask(question, null);
+    assert.ok(passages.some((item) => item.id === 'conflict-supplement-deadline'), question);
+  }
+});
+
+test('양쪽 날짜를 맞게 말한 답은 충돌 문단의 번호를 빠뜨려도 버리지 않는다', async () => {
+  const text = '안내마다 다릅니다. 공지에는 2026년 12월 31일까지, 시스템에는 2027년 1월 4일까지로 되어 있습니다.';
+  const result = await ask('중급형 신청 언제까지야?', { pick: noPick, write: reply(text, [1]) });
+  assert.equal(result.text, text);
+});
+
 test('충돌이 없는 내용에 붙은 "안내마다 다릅니다"는 지운다', async () => {
   const write = reply('안내마다 다릅니다. S등급은 50만 원입니다.', [1]);
   assert.equal((await ask(QUESTION, { pick: noPick, write })).text, 'S등급은 50만 원입니다.');
@@ -159,38 +172,63 @@ test('설정이 하나라도 없으면 AI를 끈다', () => {
 
 test('고르는 모델을 따로 정하지 않으면 답하는 모델을 같이 쓴다', () => {
   const env = { AI_BASE_URL: 'https://ai.example/v1/', AI_API_KEY: 'k', AI_MODELS: 'a@none, b' };
+  const service = { baseUrl: 'https://ai.example/v1', apiKey: 'k' };
   const models = [
-    { name: 'a', effort: 'none' },
-    { name: 'b', effort: undefined },
+    { name: 'a', effort: 'none', ...service },
+    { name: 'b', effort: undefined, ...service },
   ];
-  assert.deepEqual(readSettings(env), {
-    baseUrl: 'https://ai.example/v1',
-    apiKey: 'k',
-    pickModels: models,
-    writeModels: models,
-  });
-  assert.deepEqual(readSettings({ ...env, AI_PICK_MODELS: 'c@low' })?.pickModels, [{ name: 'c', effort: 'low' }]);
+  assert.deepEqual(readSettings(env), { pickModels: models, writeModels: models });
+  assert.deepEqual(readSettings({ ...env, AI_PICK_MODELS: 'c@low' })?.pickModels, [
+    { name: 'c', effort: 'low', ...service },
+  ]);
 });
 
-test('앞의 모델이 한도를 넘으면 다음 모델에 묻는다', async () => {
-  const asked: string[] = [];
-  const send = (async (_url: string, init: RequestInit) => {
-    const { model, reasoning_effort } = JSON.parse(String(init.body));
-    asked.push(`${model} ${reasoning_effort}`);
-    return model === 'a'
-      ? new Response('한도 초과', { status: 429 })
-      : Response.json({ choices: [{ message: { content: '{}' } }] });
-  }) as typeof fetch;
-  const ai = createAi(
-    {
-      baseUrl: 'https://ai.example/v1',
-      apiKey: 'k',
-      pickModels: [{ name: 'small' }],
-      writeModels: [{ name: 'a', effort: 'none' }, { name: 'b' }],
-    },
-    send,
+test('앞의 모델이 한도를 넘으면 예비 서비스에, 그다음 기본 서비스의 나머지 모델에 묻는다', async () => {
+  const settings = readSettings({
+    AI_BASE_URL: 'https://main.example/v1',
+    AI_API_KEY: 'main-key',
+    AI_MODELS: 'big@medium,small',
+    AI_BACKUP_BASE_URL: 'https://backup.example/v1',
+    AI_BACKUP_API_KEY: 'backup-key',
+    AI_BACKUP_MODELS: '@cf/openai/big@medium',
+    AI_BACKUP_PICK_MODELS: '@cf/openai/small',
+  })!;
+  const askWith = async (broken: string[]) => {
+    const asked: string[] = [];
+    const send = (async (url: string, init: RequestInit) => {
+      const { model, reasoning_effort } = JSON.parse(String(init.body));
+      const { Authorization } = init.headers as Record<string, string>;
+      asked.push(`${new URL(url).host} ${Authorization} ${model} ${reasoning_effort}`);
+      return broken.includes(model)
+        ? new Response('한도 초과', { status: 429 })
+        : Response.json({ choices: [{ message: { content: '{}' } }] });
+    }) as typeof fetch;
+    const answer = await createAi(settings, send).write([]).catch((error: Error) => error.message);
+    return { answer, asked };
+  };
+  const main = 'main.example Bearer main-key';
+  const backup = 'backup.example Bearer backup-key';
+  assert.deepEqual((await askWith([])).asked, [`${main} big medium`]);
+  assert.deepEqual(await askWith(['big']), {
+    answer: '{}',
+    asked: [`${main} big medium`, `${backup} @cf/openai/big medium`],
+  });
+  assert.deepEqual(await askWith(['big', '@cf/openai/big', 'small']), {
+    answer: 'AI 서비스 응답 429',
+    asked: [`${main} big medium`, `${backup} @cf/openai/big medium`, `${main} small undefined`],
+  });
+  assert.deepEqual(
+    settings.pickModels.map(({ name, effort }) => [name, effort]),
+    [
+      ['big', 'medium'],
+      ['@cf/openai/small', undefined],
+      ['small', undefined],
+    ],
   );
-  assert.equal(await ai.write([]), '{}');
-  await ai.pick([]);
-  assert.deepEqual(asked, ['a none', 'b undefined', 'small undefined']);
+});
+
+test('예비 서비스의 키가 비어 있으면 기본 서비스만 쓴다', () => {
+  const env = { AI_BASE_URL: 'https://main.example/v1', AI_API_KEY: 'k', AI_MODELS: 'a' };
+  const backup = { AI_BACKUP_BASE_URL: 'https://backup.example/v1', AI_BACKUP_API_KEY: '', AI_BACKUP_MODELS: 'b' };
+  assert.deepEqual(readSettings({ ...env, ...backup }), readSettings(env));
 });

@@ -34,7 +34,7 @@ const DIFFERS = /^\s*안내마다 다릅니다\.\s*/;
 
 /** 이름이 비슷한 제도를 섞어 답하지 않게 두 단계 모두에 알려 준다. */
 const BACKGROUND = `먼저 알아 둘 것이 있다. 서로 다른 제도라서 조건을 섞으면 안 된다.
-- 이수 장학금: 중급형이나 고급형 트랙을 이수하면 받는다.
+- 이수 장학금: 중급형이나 고급형 트랙을 이수한 학생 중 우수 이수 기준을 채운 학생에게 성적에 따라 준다. 이수만으로 받는 것은 아니다.
 - 초급형: 이수만 인정되고 장학금은 없다.
 - 마일스톤(마일리지) 장학금: 활동 점수로 4학년 중에서 뽑는다.
 - SW중심대학 마일스톤: 다른 사업단의 장학금이다.`;
@@ -74,13 +74,14 @@ export async function answerQuestion(
   const hits = search(masked.replace(/\[[^\]]+\]/g, ' '), PASSAGES_FOR_AI);
   const found = hits.some((hit) => hit.coverage >= MIN_COVERAGE) ? hits.map((hit) => hit.item) : [];
   const picked = ai ? await pickPassages(masked, knowledge, ai.pick) : [];
-  const items = withConflicts([...new Set([...picked, ...found])].slice(0, PASSAGES_FOR_AI), knowledge);
+  const relevant = [...new Set([...picked, ...found])].slice(0, PASSAGES_FOR_AI);
+  const items = withConflicts(relevant, knowledge);
   if (items.length === 0) return { kind: 'none', text: null, passages: [] };
 
   const fallback: Answer = {
     kind: 'passages',
     text: null,
-    passages: withConflicts(items.slice(0, PASSAGES_TO_SHOW), knowledge),
+    passages: withConflicts(relevant.slice(0, PASSAGES_TO_SHOW), knowledge),
   };
   if (!ai) return fallback;
   try {
@@ -88,11 +89,12 @@ export async function answerQuestion(
     if (!reply) return fallback;
     if (!reply.answerable) return { kind: 'none', text: null, passages: items.slice(0, 2) };
     const cited = reply.cites.map((number) => items[number - 1]);
-    const differs = cited.some((item) => item?.conflictId);
+    if (cited.some((item) => !item)) return fallback;
+    // AI가 충돌 문단의 번호를 빠뜨려도, 함께 보여 줄 것이므로 근거로 친다.
+    const passages = withConflicts(cited, knowledge);
+    const differs = passages.some((item) => item.conflictId);
     const text = tidy(differs ? reply.answer : reply.answer.replace(DIFFERS, ''));
-    return isGrounded(text, cited, masked)
-      ? { kind: 'answer', text, passages: withConflicts(cited, knowledge) }
-      : fallback;
+    return isGrounded(text, passages, masked) ? { kind: 'answer', text, passages } : fallback;
   } catch {
     // 무료 한도를 넘었거나 AI가 답하지 못하면, 찾은 공지를 그대로 보여 준다.
     return fallback;

@@ -55,7 +55,7 @@ for (const source of sources) {
   }
 
   const page = pages.find((item) => item.id === source.pageId);
-  const original = source.check === 'system' ? page.guideContent : htmlToText(await (await load(source.url)).text());
+  const original = source.check === 'system' ? page.guideContent : htmlToText(await (await load(source.checkUrl ?? source.url)).text());
   const haystack = normalize(original);
   const changed = mine.flatMap((claim) => {
     if (claim.fromField) {

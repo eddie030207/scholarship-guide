@@ -1,10 +1,10 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { toCalendar } from '../lib/calendar.ts';
 import { courseName, documentOf, evidenceOf, programData, programOf } from '../lib/data.ts';
 import { buildWeeks } from '../lib/days.ts';
-import { describeMissing } from '../lib/eligibility.ts';
-import { formatDaysLeft, formatPeriod } from '../lib/format.ts';
-import { closest, hasApplied, type Recommendation } from '../lib/recommend.ts';
+import { describeMissing, LEVEL_NAMES } from '../lib/eligibility.ts';
+import { formatDay, formatDaysLeft, formatPeriod } from '../lib/format.ts';
+import { askIfApplied, closest, dueOf, hasApplied, hasEnded, type Recommendation } from '../lib/recommend.ts';
 import type { Profile, Program, ProgramResult } from '../lib/types.ts';
 import { Calendar } from './Calendar.tsx';
 import { Icon } from './icons.tsx';
@@ -36,18 +36,19 @@ export function Result({ outcome, done, onToggle, onApplied, children }: Props) 
   const isWide = useMemo(() => matchMedia('(min-width: 960px)').matches, []);
   return (
     <>
+      <AppliedQuestion outcome={outcome} onApplied={onApplied} />
       {recommendation ? (
         <Plan recommendation={recommendation} profile={profile} today={today} />
       ) : (
-        <Nothing results={results} />
+        <Nothing outcome={outcome} />
       )}
       <div className="results" data-split={recommendation ? '' : undefined}>
         {recommendation && (
           <div>
-            {recommendation.status === 'check' && (
+            {recommendation.status !== 'pass' && (
               <section className="first">
                 <h2>먼저 확인할 것</h2>
-                <FindingList result={chosen!} only="check" />
+                <FindingList result={chosen!} hidePassed />
                 <Contact id={chosen!.contactId} />
               </section>
             )}
@@ -65,7 +66,10 @@ export function Result({ outcome, done, onToggle, onApplied, children }: Props) 
           <section>
             <h2>{recommendation ? '다른 장학금' : '장학금별 결과'}</h2>
             {recommendation && recommendation.alsoConsider.length > 0 && (
-              <p className="quiet">장학금은 한 학기에 한 번만 신청할 수 있으니 비교해 보고 하나만 고르세요.</p>
+              <p className="quiet">
+                장학금은 한 학기에 한 번만 신청할 수 있습니다. 공지에는 2년 연속 이수신청도 안 된다고 되어 있으니,
+                중급형을 먼저 신청하면 다음에 고급형을 신청할 수 있는지 담당 팀에 확인하고 고르세요.
+              </p>
             )}
             {others.map((program) => (
               <ProgramRow
@@ -114,16 +118,17 @@ function Plan({ recommendation, profile, today }: { recommendation: Recommendati
   const [first] = steps;
   const place = placeOf(program, first.stepId);
   const isOpen = first.startsOn === null;
+  const [cannotSave, setCannotSave] = useState(false);
   return (
     <>
       <h1>{describePlan(recommendation, program, profile)}</h1>
       <p className="lead">
-        {program.level === 'basic' ? (
-          '장학금은 없고 이수만 인정됩니다.'
-        ) : (
+        {program.amount.how ? (
           <>
-            <strong>{program.amount.text}</strong>입니다.
+            장학금은 <strong>{program.amount.text}</strong>이고, {program.amount.how}.
           </>
+        ) : (
+          '장학금은 없고 이수만 인정됩니다.'
         )}{' '}
         {isOpen
           ? formatDaysLeft(first.name, first.daysLeft)
@@ -133,11 +138,11 @@ function Plan({ recommendation, profile, today }: { recommendation: Recommendati
         weeks={buildWeeks(today, steps)}
         label={steps.map((step) => `${step.name}은 ${formatPeriod(step.startsOn, step.due)}입니다.`).join(' ')}
       />
-      {steps.some((step) => step.late) && (
+      {first.late && (
         <p className="warning">
           <Icon name="alert" />
-          안전한 마감은 지났습니다. 더 늦은 날짜를 적은 안내가 남아 있으니 오늘 바로 내고, 담당 팀에 받았는지
-          확인하세요.
+          {stepOf(program, first.stepId).lateNote ??
+            '안전한 마감은 지났습니다. 더 늦은 날짜를 적은 안내가 남아 있으니 오늘 바로 내고, 담당 팀에 받았는지 확인하세요.'}
         </p>
       )}
       <div className="actions">
@@ -150,24 +155,87 @@ function Plan({ recommendation, profile, today }: { recommendation: Recommendati
         <button
           className={isOpen ? 'text-button' : 'button'}
           type="button"
-          onClick={() => saveCalendar(program, recommendation)}
+          onClick={() => (IN_APP.test(navigator.userAgent) ? setCannotSave(true) : saveCalendar(program, recommendation))}
         >
           <Icon name="calendar" />
           마감을 내 달력에 넣기
         </button>
       </div>
+      {cannotSave && (
+        <p className="warning" role="status">
+          <Icon name="alert" />
+          카카오톡 같은 앱 안에서는 달력 파일을 받을 수 없습니다. 메뉴에서 다른 브라우저로 연 뒤 다시 눌러 주세요.
+        </p>
+      )}
     </>
   );
 }
 
 function describePlan({ status }: Recommendation, program: Program, profile: Profile): string {
   if (hasApplied(program, profile)) return `${program.shortName} 신청을 마쳤습니다`;
-  return status === 'pass'
-    ? `${program.shortName} 조건을 채웠습니다`
-    : `${program.shortName}은 먼저 확인할 것이 있습니다`;
+  if (status !== 'pass') return `${program.shortName}, 먼저 확인할 것이 있습니다`;
+  // 이수 조건을 채운 것이지 장학금이 정해진 것은 아니다.
+  return `${program.level ? `${LEVEL_NAMES[program.level]} 이수` : program.shortName} 조건을 채웠습니다`;
 }
 
-function Nothing({ results }: { results: ProgramResult[] }) {
+/** 신청해 놓고 표시하지 않은 학생에게 할 일이 없다고 말하지 않도록 먼저 물어본다. */
+function AppliedQuestion({ outcome, onApplied }: Pick<Props, 'outcome' | 'onApplied'>) {
+  const { profile, results, today } = outcome;
+  const waiting = askIfApplied(results, programData, profile, today);
+  if (waiting.length === 0) return null;
+  const [{ program, next }] = waiting;
+  return (
+    <section className="applied-question">
+      <h2>이번 학기 장학금을 이미 신청했나요?</h2>
+      <p>
+        신청은 {formatDay(dueOf(program.steps[0], today))}에 끝났습니다. 신청한 학생은{' '}
+        {formatPeriod(next.startsOn, next.due)} 서류를 내야 합니다.
+      </p>
+      <div className="actions">
+        {waiting.map(({ program: { id, level } }) => (
+          <button
+            key={id}
+            className="button"
+            type="button"
+            onClick={() => onApplied(level as Profile['appliedThisTerm'])}
+          >
+            {LEVEL_NAMES[level!]}을 신청했습니다
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** 지금 할 일이 없을 때는 그 까닭을 말한다. */
+function Nothing({ outcome: { profile, results, today } }: Pick<Props, 'outcome'>) {
+  const applied = programData.programs.find((program) => hasApplied(program, profile));
+  if (applied) {
+    const last = applied.steps.at(-1)!;
+    return (
+      <>
+        <h1>{applied.shortName} 일정이 모두 끝났습니다</h1>
+        <p className="lead">
+          {last.name}은 {formatDay(dueOf(last, today))}까지였습니다. 결과는 담당 팀에 물어보세요.
+        </p>
+      </>
+    );
+  }
+  const ended = programData.programs.find(
+    (program) =>
+      hasEnded(program, profile, today) &&
+      results.some((result) => result.programId === program.id && result.status !== 'fail'),
+  );
+  if (ended) {
+    return (
+      <>
+        <h1>지금 신청할 수 있는 장학금이 없습니다</h1>
+        <p className="lead">
+          <strong>{ended.shortName}</strong> 신청은 {formatDay(dueOf(ended.steps[0], today))}에 끝났습니다.
+        </p>
+      </>
+    );
+  }
   const near = closest(results);
   const missing = near?.best?.missing.map((item) => describeMissing(item, courseName)).join(', ');
   return (
@@ -191,7 +259,7 @@ interface TodoProps extends Omit<Props, 'outcome' | 'children'> {
 
 function Todo({ recommendation, profile, today, done, onToggle, onApplied }: TodoProps) {
   const program = programOf(recommendation.programId);
-  const steps = recommendation.steps.map(({ stepId }) => program.steps.find((step) => step.id === stepId)!);
+  const steps = recommendation.steps.map(({ stepId }) => stepOf(program, stepId));
   const documents = steps.flatMap((step) => step.documentIds);
   const count = documents.filter((id) => done.includes(id)).length;
   const applied = hasApplied(program, profile);
@@ -203,10 +271,10 @@ function Todo({ recommendation, profile, today, done, onToggle, onApplied }: Tod
         할 일{' '}
         <small aria-live="polite">
           {count === 0
-            ? `서류 ${documents.length}개`
+            ? `${documents.length}개`
             : count === documents.length
-              ? '서류를 모두 준비했습니다'
-              : `서류 ${documents.length}개 중 ${count}개 준비함`}
+              ? '모두 했습니다'
+              : `${documents.length}개 중 ${count}개 했습니다`}
         </small>
       </h2>
       {applied && (
@@ -231,16 +299,20 @@ function Todo({ recommendation, profile, today, done, onToggle, onApplied }: Tod
   );
 }
 
-const placeOf = (program: Program, stepId: string) => program.steps.find((step) => step.id === stepId)!.places[0];
+/** 이런 앱 안의 브라우저는 파일을 받지 못하고, 화면이 파일의 글자로 바뀌기도 한다. */
+const IN_APP = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i;
+
+const stepOf = (program: Program, stepId: string) => program.steps.find((step) => step.id === stepId)!;
+const placeOf = (program: Program, stepId: string) => stepOf(program, stepId).places[0];
 
 function saveCalendar(program: Program, { steps }: Recommendation) {
   const entries = steps.map((step) => {
-    const { documentIds } = program.steps.find(({ id }) => id === step.stepId)!;
+    const { documentIds } = stepOf(program, step.stepId);
     return {
       id: `${program.id}-${step.stepId}`,
       title: `${program.name} ${step.name} 마감`,
       due: step.due,
-      description: `준비할 서류: ${documentIds.map((id) => documentOf(id).name).join(', ')}. 날짜가 바뀔 수 있으니 공지를 다시 확인하세요.`,
+      description: `준비할 것: ${documentIds.map((id) => documentOf(id).name).join(', ')}. 날짜가 바뀔 수 있으니 공지를 다시 확인하세요.`,
       url: placeOf(program, step.stepId).url,
     };
   });

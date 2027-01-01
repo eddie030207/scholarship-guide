@@ -45,6 +45,15 @@ const ADVANCED_5 = took(
   '클라우드컴퓨팅@2026-1',
   '지능형IoT플랫폼@2026-2',
 );
+const GENERATIVE_5 = took(
+  '인공지능개론@2026-1',
+  'AI 스프린트 PBL@2026-여름',
+  '시각컴퓨팅@2026-1',
+  '강화학습개론@2026-1',
+  '그래프데이터분석@2026-2',
+  '생성모델@2026-2',
+  '자연어처리@2026-2',
+);
 const INTERMEDIATE_1 = took('AI 스프린트 PBL@2026-여름', '컴퓨터알고리즘@2026-1', '컴퓨터네트워크@2025-2');
 
 interface Answer {
@@ -82,6 +91,32 @@ const ANSWERS: Answer[] = [
     status: 'fail',
     rule: 'recent-half',
     says: /7과목 중 3과목.*1과목 더 필요/,
+  },
+  {
+    name: '컴퓨터알고리즘이 없으면 이수 가이드가 그것을 요구하지 않는 피지컬 AI 트랙을 권한다',
+    profile: { courses: took('AI 스프린트 PBL@2026-여름', '머신러닝@2026-1', '컴퓨터네트워크@2026-1') },
+    program: 'track-intermediate',
+    status: 'pass',
+    rule: 'model',
+    track: 'physical',
+  },
+  {
+    name: '생성형 AI 고급형 이수모델 5에 캡스톤디자인이 없으면 이수 가이드와 달라서 확인이 필요하다',
+    profile: { courses: GENERATIVE_5 },
+    program: 'track-advanced',
+    status: 'check',
+    rule: 'guide-only',
+    conflict: 'advanced-pbl',
+    track: 'generative',
+  },
+  {
+    name: '캡스톤디자인까지 들었으면 그것을 넣은 조합으로 충족이 된다',
+    profile: { courses: [...GENERATIVE_5, ...took('캡스톤디자인@2025-2')] },
+    program: 'track-advanced',
+    status: 'pass',
+    rule: 'model',
+    track: 'generative',
+    says: /캡스톤디자인/,
   },
   {
     name: '중급형은 3과목 중 2과목이 2026년이면 충족이다',

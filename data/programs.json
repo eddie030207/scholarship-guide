@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2027-01-01",
+  "checkedAt": "2027-01-02",
   "round": { "name": "2026학년도 2학기", "year": 2026, "season": "fall" },
   "recentRule": { "fromYear": 2026, "ratio": 0.5, "immersionWeight": 3 },
   "contacts": [
@@ -7,6 +7,7 @@
       "id": "core",
       "name": "클라우드, 피지컬, 생성형, XR, 보안 트랙 담당",
       "phone": "051-510-3526",
+      "email": "lyj55@pusan.ac.kr",
       "trackIds": ["cloud", "physical", "generative", "xr", "security"],
       "sourceId": "notice-track-apply",
       "quote": "051-510-3526"
@@ -15,6 +16,7 @@
       "id": "industrial",
       "name": "산업 AI 트랙 담당",
       "phone": "051-510-1526",
+      "email": "gahyun929@pusan.ac.kr",
       "trackIds": ["industrial"],
       "sourceId": "notice-track-apply",
       "quote": "051-510-1526"
@@ -23,6 +25,7 @@
       "id": "fusion",
       "name": "융합 AI 트랙 담당",
       "phone": "051-510-3529",
+      "email": "da0227@pusan.ac.kr",
       "trackIds": ["fusion"],
       "sourceId": "notice-track-apply",
       "quote": "051-510-3529"
@@ -31,6 +34,7 @@
       "id": "milestone",
       "name": "마일스톤 장학금 담당",
       "phone": "051-510-3529",
+      "email": "da0227@pusan.ac.kr",
       "trackIds": [],
       "sourceId": "notice-milestone",
       "quote": "051-510-3529"
@@ -111,6 +115,11 @@
         }
       ]
     },
+    "guide-only": {
+      "title": "시스템의 이수 가이드에 공지와 다른 조건이 있습니다.",
+      "evidence": [],
+      "noSource": true
+    },
     "unclear-course": {
       "title": "안내마다 인정 범위가 다른 과목입니다.",
       "evidence": [],
@@ -138,7 +147,7 @@
     },
     "once-per-term": {
       "short": "한 학기 한 번",
-      "title": "장학금은 한 학기에 한 번만 신청할 수 있습니다.",
+      "title": "장학금은 한 학기에 한 번만 신청할 수 있고, 이수내역 이월과 2년 연속 이수신청은 안 됩니다.",
       "evidence": [
         {
           "sourceId": "notice-track-apply",
@@ -166,8 +175,12 @@
       ]
     },
     "grade-track": {
-      "title": "1, 2학년이 이수 장학금을 받을 수 있는지는 안내마다 다릅니다.",
+      "title": "3, 4학년만 받을 수 있다고 적은 안내가 있습니다.",
       "evidence": [
+        {
+          "sourceId": "system-summer-post",
+          "quote": "2학년 재학생은 수업 참여는 가능하지만, 장학금 및 혜택은 \"3,4학년\"만 수혜 가능합니다."
+        },
         {
           "sourceId": "notice-summer",
           "quote": "3/4학년 한정 수혜 가능한 생활비 지원성이며, 과목별 지급 요건이 상이하므로 확인바랍니다."
@@ -206,7 +219,7 @@
         { "sourceId": "notice-track-apply", "says": "2026년 12월 31일까지입니다." },
         { "sourceId": "system-intermediate", "says": "2027년 1월 4일까지입니다." }
       ],
-      "advice": "신청을 실제로 받는 시스템은 1월 4일까지 열려 있습니다. 공지는 고쳐지지 않았으니 신청한 뒤 담당 팀에 접수됐는지 확인하세요."
+      "advice": "공지의 마감(12월 31일)은 지났지만, 신청을 받는 시스템은 1월 4일까지 열려 있습니다. 미루지 말고 바로 신청한 뒤, 접수됐는지 담당 팀에 확인하세요."
     },
     {
       "id": "supplement-deadline",
@@ -239,6 +252,27 @@
       "advice": "융합 AI가 아닌 트랙에서 쓰려면 신청하기 전에 담당 팀에 확인하세요."
     },
     {
+      "id": "cloud-required",
+      "title": "클라우드 AI 중급형의 필수 과목이 안내마다 다릅니다.",
+      "sides": [
+        { "sourceId": "system-intermediate", "says": "AI 스프린트 PBL만 필수입니다." },
+        { "sourceId": "system-planner", "says": "컴퓨터알고리즘과 AI 스프린트 PBL이 모두 필수입니다." }
+      ],
+      "advice": "컴퓨터알고리즘 없이 신청하려면 먼저 담당 팀에 확인하세요. 피지컬 AI 트랙은 과목이 같고 이 조건이 없습니다."
+    },
+    {
+      "id": "advanced-pbl",
+      "title": "고급형 이수모델 5의 PBL 조건이 안내마다 다릅니다.",
+      "sides": [
+        { "sourceId": "briefing", "says": "중급과 고급 6과목 중 1과목이 교과형 PBL이면 됩니다." },
+        {
+          "sourceId": "system-planner",
+          "says": "고급 3과목 중에 PBL이 있어야 합니다. 생성형 AI, XR, AI융합보안 트랙에서는 캡스톤디자인입니다."
+        }
+      ],
+      "advice": "캡스톤디자인 없이 신청하려면 먼저 담당 팀에 확인하세요."
+    },
+    {
       "id": "fusion-basic-course",
       "title": "데이터마이닝을 융합 AI 초급형 과목으로 인정하는지가 안내마다 다릅니다.",
       "sides": [
@@ -249,24 +283,33 @@
     },
     {
       "id": "grade-limit",
-      "title": "이수 장학금의 학년 조건이 안내마다 다릅니다.",
+      "title": "3, 4학년만 받는다는 안내가 있는데, 이번 공지에는 학년 조건이 없습니다.",
       "sides": [
         { "sourceId": "notice-summer", "says": "3, 4학년만 받을 수 있습니다." },
         { "sourceId": "notice-track-apply", "says": "학년 조건이 적혀 있지 않습니다." }
       ],
-      "advice": "1, 2학년이면 신청하기 전에 담당 팀에 확인하세요."
+      "advice": "1, 2학년도 된다고 적은 안내는 찾지 못했으니 신청하기 전에 담당 팀에 확인하세요. 마일스톤 장학금은 이와 따로 4학년 재학생만 신청할 수 있습니다."
     },
     {
       "id": "milestone-start",
       "title": "마일스톤 점수표를 적용하는 시점이 자료마다 다릅니다.",
       "sides": [
         { "sourceId": "briefing", "says": "2026년 11월부터 적용합니다." },
-        { "sourceId": "brochure", "says": "2027년 3월부터 적용합니다." }
+        { "sourceId": "brochure", "says": "2027년 3월부터 적용합니다." },
+        { "sourceId": "notice-milestone", "says": "이 공지가 나오기 전에 신청한 학생은 신청 당시의 기준을 적용합니다." }
       ],
       "advice": "내 실적에 어느 점수표가 쓰이는지 담당 팀에 확인하세요."
     }
   ],
   "documents": [
+    {
+      "id": "signup",
+      "name": "AI역량지원시스템 회원가입",
+      "how": "처음이면 먼저 가입해야 신청할 수 있습니다. 부산대 메일 인증이 필요하니 미리 해 두세요.",
+      "url": "https://swcss.pusan.ac.kr/sign-up",
+      "urlName": "가입 화면 열기",
+      "evidence": [{ "sourceId": "notice-track-apply", "quote": "사전 회원가입 필요" }]
+    },
     {
       "id": "plan",
       "name": "활동계획서",
@@ -286,7 +329,7 @@
     {
       "id": "transcript",
       "name": "성적증명서",
-      "how": "성적 확정일(1월 6일) 뒤에 인터넷증명발급시스템에서 뗀 것만 인정됩니다.",
+      "how": "성적 확정일인 1월 6일부터 인터넷증명발급시스템에서 뗀 것만 인정됩니다.",
       "url": "https://pnu.certpia.com/",
       "urlName": "발급 사이트 열기",
       "evidence": [
@@ -303,17 +346,35 @@
     {
       "id": "bankbook",
       "name": "통장사본",
-      "how": "장학금을 받을 본인 계좌의 통장사본입니다.",
+      "how": "장학금을 받을 계좌의 통장사본입니다.",
       "evidence": [{ "sourceId": "notice-track-apply", "quote": "통장사본" }]
     },
     {
       "id": "transcript-basic",
       "name": "성적증명서",
-      "how": "지정 교과목을 들었는지 확인하는 용도입니다.",
+      "how": "지정 교과목을 들었는지 확인하는 용도입니다. 인터넷증명발급시스템에서 뗀 것만 인정됩니다.",
       "url": "https://pnu.certpia.com/",
       "urlName": "발급 사이트 열기",
       "evidence": [
-        { "sourceId": "notice-basic", "quote": "성적증명서 1부(지정 교과목 수강 내역 확인용)" }
+        { "sourceId": "notice-basic", "quote": "성적증명서 1부(지정 교과목 수강 내역 확인용)" },
+        {
+          "sourceId": "notice-track-apply",
+          "quote": "인터넷증명발급시스템(https://pnu.certpia.com/)에서 발급받은 성적증명서만 인정됩니다."
+        }
+      ]
+    },
+    {
+      "id": "survey",
+      "name": "교육과정 만족도조사",
+      "how": "구글 폼에서 이수 신청과 함께 답합니다. 선착순 40명에게 기념품을 줍니다.",
+      "url": "https://forms.gle/dmSYUGbZDvTuE9sv9",
+      "urlName": "구글 폼 열기",
+      "evidence": [
+        {
+          "sourceId": "notice-basic",
+          "quote": "신청 방법 : 구글 폼을 통한 온라인 이수 신청 및 교육과정 만족도조사 참여"
+        },
+        { "sourceId": "notice-basic", "quote": "조사 방법 : 이수 신청 구글 폼 내 만족도조사 응답" }
       ]
     },
     {
@@ -338,8 +399,13 @@
       "shortName": "고급형 장학금",
       "amount": {
         "text": "최대 100만 원",
-        "note": "성적에 따라 달라집니다. 성적별 금액은 공지에 없습니다.",
+        "note": "공지에는 우수 이수 기준을 채운 학생에게 성적에 따라 준다고 되어 있습니다. 과목을 모두 들었다고 반드시 받는 것은 아니고, 그 기준과 성적별 금액은 공지에 없습니다.",
+        "how": "우수 이수 기준을 채운 학생에게 성적에 따라 줍니다",
         "evidence": [
+          {
+            "sourceId": "notice-winter",
+            "quote": "장학금은 해당 트랙의 우수 이수 기준 충족 시 지급되며, 단순 교과목 수강만으로 지급되는 것은 아닙니다."
+          },
           { "sourceId": "notice-track-apply", "quote": "최대 1,000,000원" },
           {
             "sourceId": "notice-track-apply",
@@ -351,7 +417,8 @@
         {
           "id": "apply",
           "name": "신청",
-          "safeBy": "2027-01-04",
+          "safeBy": "2026-12-31",
+          "lateNote": "공지의 마감(12월 31일)은 지났지만, 신청을 받는 시스템은 1월 4일까지 열려 있습니다. 오늘 바로 신청하고, 접수됐는지 담당 팀에 확인하세요.",
           "places": [
             {
               "name": "AI역량지원시스템의 부트캠프 이수신청",
@@ -367,7 +434,7 @@
             },
             { "sourceId": "system-advanced", "start": "2026-12-01", "end": "2027-01-04", "fromField": true }
           ],
-          "documentIds": ["plan"],
+          "documentIds": ["signup", "plan"],
           "conflictId": "apply-deadline"
         },
         {
@@ -410,8 +477,13 @@
       "shortName": "중급형 장학금",
       "amount": {
         "text": "최대 50만 원",
-        "note": "성적에 따라 달라집니다. 성적별 금액은 공지에 없습니다.",
+        "note": "공지에는 우수 이수 기준을 채운 학생에게 성적에 따라 준다고 되어 있습니다. 과목을 모두 들었다고 반드시 받는 것은 아니고, 그 기준과 성적별 금액은 공지에 없습니다.",
+        "how": "우수 이수 기준을 채운 학생에게 성적에 따라 줍니다",
         "evidence": [
+          {
+            "sourceId": "notice-winter",
+            "quote": "장학금은 해당 트랙의 우수 이수 기준 충족 시 지급되며, 단순 교과목 수강만으로 지급되는 것은 아닙니다."
+          },
           { "sourceId": "notice-track-apply", "quote": "최대 500,000원" },
           {
             "sourceId": "notice-track-apply",
@@ -423,7 +495,8 @@
         {
           "id": "apply",
           "name": "신청",
-          "safeBy": "2027-01-04",
+          "safeBy": "2026-12-31",
+          "lateNote": "공지의 마감(12월 31일)은 지났지만, 신청을 받는 시스템은 1월 4일까지 열려 있습니다. 오늘 바로 신청하고, 접수됐는지 담당 팀에 확인하세요.",
           "places": [
             {
               "name": "AI역량지원시스템의 부트캠프 이수신청",
@@ -439,7 +512,7 @@
             },
             { "sourceId": "system-intermediate", "start": "2026-12-01", "end": "2027-01-04", "fromField": true }
           ],
-          "documentIds": ["plan"],
+          "documentIds": ["signup", "plan"],
           "conflictId": "apply-deadline"
         },
         {
@@ -524,7 +597,7 @@
             },
             { "sourceId": "system-basic", "start": "2026-12-01", "end": "2027-01-17", "fromField": true }
           ],
-          "documentIds": ["transcript-basic"],
+          "documentIds": ["transcript-basic", "survey"],
           "conflictId": "basic-channel"
         }
       ],
@@ -538,6 +611,7 @@
       "amount": {
         "text": "S 50만 원, A 30만 원, B 20만 원",
         "note": "점수 순으로 30명 안팎을 뽑습니다. 지원 현황에 따라 금액과 인원이 달라질 수 있습니다.",
+        "how": "점수 순으로 30명 안팎을 뽑습니다",
         "evidence": [
           { "sourceId": "notice-milestone", "quote": "선발규모: 총 30명 내외" },
           {

@@ -80,5 +80,11 @@
   {"q": "성적 증명서에 지정 과목 들은 거 나와야 돼요?", "from": "공지만 읽은 에이전트", "expect": ["basic-apply", "basic-courses"]},
   {"q": "신청은 어디 사이트에서 해요? 주소 좀?", "from": "공지만 읽은 에이전트", "expect": ["milestone-schedule", "apply-period", "basic-apply"]},
   {"q": "SW 쪽 S등급 받으려면 TOPCIT이랑 PCC랑 인턴이랑 산학 다 해야돼?", "from": "공지만 읽은 에이전트", "expect": ["sw-grades"]},
-  {"q": "장학금 통장 내 명의 아니어도 돼요?", "from": "공지만 읽은 에이전트", "answerable": false}
+  {"q": "장학금 통장 내 명의 아니어도 돼요?", "from": "공지만 읽은 에이전트", "answerable": false},
+  {"q": "과목만 다 들으면 장학금 무조건 주나요?", "expect": ["excellent-only"]},
+  {"q": "이수는 했는데 성적이 낮으면 장학금 못 받아요?", "expect": ["excellent-only", "by-grade"]},
+  {"q": "공모전 상 여러 번 받으면 점수 다 더해 줘요?", "expect": ["score-ai"]},
+  {"q": "창업 수업 들은 것도 마일리지 점수 되나요?", "expect": ["score-track"]},
+  {"q": "2월에 졸업하는데 언제 한 활동까지 인정돼요?", "expect": ["milestone-old-period", "milestone-period"]},
+  {"q": "클라우드 중급형은 컴퓨터알고리즘 꼭 들어야 해요?", "expect": ["conflict-cloud-required"]}
 ]

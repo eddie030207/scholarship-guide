@@ -3,6 +3,7 @@
 import type {
   CourseData,
   Finding,
+  GuideOnlyCourse,
   Level,
   Missing,
   Model,
@@ -54,6 +55,8 @@ interface Candidate {
   path: Path;
   late: TakenCourse[];
   unclear: UnclearCourse[];
+  /** 시스템의 이수 가이드만 필수라고 적었는데 낼 과목에 없는 과목이다. */
+  guideOnly: GuideOnlyCourse[];
 }
 
 /** 모든 장학금을 데이터에 적힌 순서대로 판정한다. */
@@ -178,6 +181,14 @@ function courseFindings(
       conflictId: item.conflictId,
     });
   }
+  for (const item of best.guideOnly) {
+    findings.push({
+      ruleId: 'guide-only',
+      status: 'check',
+      message: `시스템의 이수 가이드에는 ${nameOf(item.courseId)}도 필수로 되어 있는데, 들은 과목에 없습니다.`,
+      conflictId: item.conflictId,
+    });
+  }
   return findings;
 }
 
@@ -223,8 +234,17 @@ function historyFindings(level: Level, profile: Profile): Finding[] {
         },
       ];
     }
-    return received.includes('basic')
-      ? [{ ruleId: 'same-level', status: 'fail', message: '초급형은 이미 이수 인정을 받았습니다.' }]
+    if (received.includes('basic')) {
+      return [{ ruleId: 'same-level', status: 'fail', message: '초급형은 이미 이수 인정을 받았습니다.' }];
+    }
+    return appliedThisTerm
+      ? [
+          {
+            ruleId: 'basic-after-higher',
+            status: 'check',
+            message: `이번 학기에 ${LEVEL_NAMES[appliedThisTerm]}을 신청했습니다. 중급형이나 고급형 이수자는 초급형을 신청할 수 없으니 담당 팀에 확인하세요.`,
+          },
+        ]
       : [];
   }
 
@@ -272,7 +292,7 @@ function studentFindings(profile: Profile): Finding[] {
     findings.push({
       ruleId: 'grade-track',
       status: 'check',
-      message: '1, 2학년도 받을 수 있는지가 안내마다 다릅니다.',
+      message: '1, 2학년은 이수 장학금을 받을 수 있는지 확인이 필요합니다.',
       conflictId: 'grade-limit',
     });
   }
@@ -351,6 +371,7 @@ function findCandidates(
     (a, b) =>
       a.gap - b.gap ||
       Number(a.viaSecondMajor) - Number(b.viaSecondMajor) ||
+      a.guideOnly.length - b.guideOnly.length ||
       a.tier - b.tier ||
       b.matched - a.matched,
   );
@@ -380,9 +401,30 @@ function tryModel(
     isImmersion(course.courseId, courses) ? immersionWeight : 1;
   const must = model.mustInclude ?? [];
   const isPbl = (course: TakenCourse) => track.pblCourses.includes(course.courseId);
+  const guides = courses.guideOnly.filter(
+    (item) => item.modelId === model.id && item.trackIds.includes(track.id),
+  );
+  const leftInGuide = (picked: TakenCourse[]) =>
+    guides.filter((item) => !picked.some((course) => course.courseId === item.courseId));
 
-  // 낼 과목은 학생이 고를 수 있으므로, 필수 조건을 지키는 조합 중 최근 과목이 가장 많은 것을 찾는다.
-  let best: { picked: TakenCourse[]; recent: number; total: number } | null = null;
+  // 낼 과목은 학생이 고를 수 있으므로, 필수 조건을 지키는 조합 중에서 50% 규칙을 채우고, 이수 가이드까지 지키고,
+  // 최근 과목이 많은 것을 차례로 따져 찾는다.
+  interface Combo {
+    picked: TakenCourse[];
+    recent: number;
+    total: number;
+  }
+  const scoreOf = ({ picked, recent, total }: Combo) => [
+    Number(recent >= total * ratio),
+    -leftInGuide(picked).length,
+    recent,
+  ];
+  const isBetter = (a: Combo, b: Combo) => {
+    const [scoreA, scoreB] = [scoreOf(a), scoreOf(b)];
+    const index = scoreA.findIndex((value, at) => value !== scoreB[at]);
+    return index >= 0 && scoreA[index] > scoreB[index];
+  };
+  let best: Combo | null = null;
   const walk = (index: number, picked: TakenCourse[]) => {
     if (index < slots.length) {
       const { list, need } = slots[index];
@@ -393,11 +435,12 @@ function tryModel(
     if (model.needsPbl && !picked.some(isPbl)) return;
     const total = sum(picked.map(weightOf));
     const recent = sum(picked.filter((course) => course.year >= fromYear).map(weightOf));
-    if (!best || recent > best.recent) best = { picked, recent, total };
+    const combo = { picked, recent, total };
+    if (!best || isBetter(combo, best)) best = combo;
   };
   walk(0, []);
 
-  const found = best as { picked: TakenCourse[]; recent: number; total: number } | null;
+  const found = best as Combo | null;
   if (found) {
     const roundOrder = termOrder(programs.round);
     return {
@@ -419,6 +462,7 @@ function tryModel(
         (item) =>
           item.slot in model.needs && found.picked.some((course) => course.courseId === item.courseId),
       ),
+      guideOnly: leftInGuide(found.picked),
     };
   }
 
@@ -460,6 +504,7 @@ function tryModel(
     path: { trackId: track.id, modelId: model.id, picked: [], missing, recent: 0, total: 0 },
     late: [],
     unclear: [],
+    guideOnly: [],
   };
 }
 

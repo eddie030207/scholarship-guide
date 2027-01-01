@@ -21,7 +21,16 @@ export interface Recommendation {
   alsoConsider: string[];
 }
 
-/** 충족인 것을 먼저, 그다음 확인 필요인 것을 데이터에 적힌 순서대로 살펴본다. */
+/** 과목을 더 듣거나 빠뜨린 과목을 넣으면 풀리는 까닭이다. 다른 까닭은 이번 학기에 풀리지 않는다. */
+const COURSE_RULES = ['model', 'recent-half', 'basic-year'];
+
+const isBlocked = ({ findings }: ProgramResult) =>
+  findings.some((finding) => finding.status === 'fail' && !COURSE_RULES.includes(finding.ruleId));
+
+/**
+ * 이미 신청한 장학금이 있으면 과목이 모자라 보여도 그 남은 일정을 먼저 알린다.
+ * 없으면 장학금을 초급형보다 먼저 권한다. 초급형은 돈이 나오지 않고 마감도 늦기 때문이다.
+ */
 export function recommend(
   results: ProgramResult[],
   programs: ProgramData,
@@ -31,9 +40,14 @@ export function recommend(
   const available = programs.programs.flatMap((program) => {
     const result = results.find((item) => item.programId === program.id)!;
     const steps = remainingSteps(program, profile, today);
-    return result.status === 'fail' || steps.length === 0 ? [] : [{ program, status: result.status, steps }];
+    const isOpen =
+      hasApplied(program, profile) ||
+      (result.status !== 'fail' && !(program.level === 'basic' && profile.appliedThisTerm));
+    return isOpen && steps.length > 0 ? [{ program, status: result.status, steps }] : [];
   });
-  const chosen = available.find((item) => item.status === 'pass') ?? available[0];
+  const rank = ({ program, status }: (typeof available)[number]) =>
+    hasApplied(program, profile) ? 0 : (program.level === 'basic' ? 3 : 1) + (status === 'pass' ? 0 : 1);
+  const [chosen] = [...available].sort((a, b) => rank(a) - rank(b));
   if (!chosen) return null;
 
   const isScholarship = (program: Program) => program.level === 'intermediate' || program.level === 'advanced';
@@ -55,7 +69,7 @@ export function closest(results: ProgramResult[]): ProgramResult | null {
     result.best!.missing.reduce((total, missing) => total + missing.count, 0);
   return (
     results
-      .filter((result) => result.best && result.best.missing.length > 0)
+      .filter((result) => result.best && result.best.missing.length > 0 && !isBlocked(result))
       .sort((a, b) => left(a) - left(b))[0] ?? null
   );
 }
@@ -67,6 +81,23 @@ export const hasApplied = (program: Program, profile: Profile) =>
 /** 신청하지 않은 학생에게는 신청이 끝나면 그 장학금이 끝난 것이다. */
 export const hasEnded = (program: Program, profile: Profile, today: string) =>
   !hasApplied(program, profile) && today > lastDay(program.steps[0]);
+
+/** 신청은 끝났지만 뒤의 단계가 남은 장학금이다. 신청한 학생이 할 일을 놓치지 않게 신청했는지 물어봐야 한다. */
+export function askIfApplied(
+  results: ProgramResult[],
+  programs: ProgramData,
+  profile: Profile,
+  today: string,
+): { program: Program; next: PlannedStep }[] {
+  if (profile.appliedThisTerm) return [];
+  return programs.programs.flatMap((program) => {
+    const result = results.find((item) => item.programId === program.id)!;
+    const next = program.steps.slice(1).find((step) => today <= lastDay(step));
+    return !isBlocked(result) && hasEnded(program, profile, today) && next
+      ? [{ program, next: plan(next, today) }]
+      : [];
+  });
+}
 
 /** 이미 신청했으면 남은 단계만, 아직이면 신청이 열려 있을 때만 전체 단계를 돌려준다. */
 function remainingSteps(program: Program, profile: Profile, today: string): PlannedStep[] {

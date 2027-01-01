@@ -54,7 +54,8 @@ function Schedule({ today }: { today: string }) {
   const weeks = buildWeeks(
     today,
     steps.map((step) =>
-      step.stepId === 'basic' ? { ...step, name: `${step.name}, ${formatDay(step.due)}까지` } : step,
+      // 막대가 이번 주를 넘어가면 어디서 끝나는지 보이지 않으므로 날짜를 적는다.
+      step.daysLeft >= 7 ? { ...step, name: `${step.name}, ${formatDay(step.due)}까지` } : step,
     ),
     1,
   );

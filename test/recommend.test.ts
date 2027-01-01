@@ -4,8 +4,9 @@ import { test } from 'node:test';
 import { EMPTY_ANSWERS, SAMPLE_ANSWERS, toProfile, type Answers } from '../src/lib/answers.ts';
 import { toCalendar } from '../src/lib/calendar.ts';
 import { evaluate } from '../src/lib/eligibility.ts';
+import { countPicks } from '../src/lib/courses.ts';
 import { formatDay, formatPeriod } from '../src/lib/format.ts';
-import { closest, recommend } from '../src/lib/recommend.ts';
+import { askIfApplied, closest, recommend } from '../src/lib/recommend.ts';
 import type { CourseData, ProgramData } from '../src/lib/types.ts';
 
 const read = (name: string) =>
@@ -25,6 +26,15 @@ const INTERMEDIATE_PICKS: Answers['picks'] = {
   'computer-network': 'old',
 };
 
+test('학과를 바꾸면 그 학과에서 쓸 수 없는 과목은 세지 않는다', () => {
+  assert.equal(countPicks(SAMPLE_ANSWERS, courses), 7);
+  const moved: Answers = { ...SAMPLE_ANSWERS, department: 'other' };
+  // 융합 AI 트랙에도 있는 한 과목만 남는다.
+  assert.equal(countPicks(moved, courses), 1);
+  // 복수전공으로 다시 쓸 수 있게 되면 그대로 살아난다.
+  assert.equal(countPicks({ ...moved, secondMajor: 'cse' }, courses), 7);
+});
+
 test('학과나 학년을 고르지 않으면 계산하지 않는다', () => {
   assert.equal(toProfile(EMPTY_ANSWERS), null);
   assert.equal(toProfile({ ...EMPTY_ANSWERS, department: 'cse' }), null);
@@ -34,7 +44,8 @@ test('예시 학생은 1월 2일에 고급형 신청과 서류 보완을 안내�
   const { recommendation } = plan({}, '2027-01-02');
   assert.equal(recommendation?.programId, 'track-advanced');
   assert.deepEqual(recommendation?.steps, [
-    { stepId: 'apply', name: '신청', startsOn: null, due: '2027-01-04', daysLeft: 2, late: false },
+    // 공지의 마감(12월 31일)은 이미 지나서, 시스템의 마감에만 기대고 있다.
+    { stepId: 'apply', name: '신청', startsOn: null, due: '2027-01-04', daysLeft: 2, late: true },
     {
       stepId: 'supplement',
       name: '서류 보완',
@@ -57,6 +68,59 @@ test('권장 마감이 지나도 더 늦은 마감을 적은 안내가 있으면
 
 test('신청이 끝난 뒤에는 그 장학금을 권하지 않는다', () => {
   assert.equal(plan({}, '2027-01-05').recommendation, null);
+});
+
+test('신청이 끝난 뒤 서류 보완이 끝날 때까지는 이미 신청했는지 묻는다', () => {
+  const asked = (answers: Partial<Answers>, today: string) => {
+    const profile = toProfile({ ...SAMPLE_ANSWERS, ...answers })!;
+    return askIfApplied(evaluate(profile, courses, programs), programs, profile, today).map(
+      ({ program, next }) => `${program.id} ${next.startsOn ?? '지금'}~${next.due}`,
+    );
+  };
+  assert.deepEqual(asked({}, '2027-01-04'), []);
+  // 중급형은 모자라 보이지만, 과목을 덜 골랐을 수도 있으니 함께 묻는다.
+  assert.deepEqual(asked({}, '2027-01-05'), [
+    'track-advanced 2027-01-06~2027-01-08',
+    'track-intermediate 2027-01-06~2027-01-08',
+  ]);
+  assert.deepEqual(asked({}, '2027-01-10'), [
+    'track-advanced 지금~2027-01-10',
+    'track-intermediate 지금~2027-01-10',
+  ]);
+  assert.deepEqual(asked({}, '2027-01-11'), []);
+  // 이미 신청했다고 답했거나, 더는 신청할 수 없는 단계면 묻지 않는다.
+  assert.deepEqual(asked({ appliedThisTerm: 'advanced' }, '2027-01-05'), []);
+  assert.deepEqual(asked({ received: ['advanced'] }, '2027-01-05'), []);
+});
+
+/** 중급형은 학년 때문에 확인이 필요하고, 초급형은 충족인 2학년이다. */
+const SECOND_YEAR: Partial<Answers> = {
+  grade: 2,
+  picks: { 'ai-sprint': 'recent', 'computer-algorithm': 'recent', 'data-mining': 'recent', 'intro-ai': 'recent' },
+};
+
+test('이미 신청한 장학금이 있으면 초급형이 아니라 그 서류 보완을 먼저 알린다', () => {
+  const first = (answers: Partial<Answers>, today: string) => {
+    const { recommendation } = plan(answers, today);
+    return recommendation && `${recommendation.programId} ${recommendation.steps[0].stepId}`;
+  };
+  const applied: Partial<Answers> = { ...SECOND_YEAR, appliedThisTerm: 'intermediate' };
+  assert.equal(first(applied, '2027-01-06'), 'track-intermediate supplement');
+  // 일정이 끝난 뒤에도 초급형을 권하지 않는다.
+  assert.equal(first(applied, '2027-01-12'), null);
+  // 이수 예정으로 신청했거나 과목을 덜 골라서 모자라 보여도 서류 보완은 알린다.
+  assert.equal(first({ ...applied, picks: { 'ai-sprint': 'recent' } }, '2027-01-07'), 'track-intermediate supplement');
+});
+
+test('확인이 필요한 장학금이라도 마감이 늦은 초급형보다 먼저 알린다', () => {
+  assert.equal(plan(SECOND_YEAR, '2027-01-04').recommendation?.programId, 'track-intermediate');
+  assert.equal(plan(SECOND_YEAR, '2027-01-05').recommendation?.programId, 'track-basic');
+});
+
+test('이번 학기에 받을 수 없는 단계는 가장 가까운 것으로 권하지 않는다', () => {
+  const few: Partial<Answers> = { picks: { 'ai-sprint': 'recent', 'computer-algorithm': 'recent' } };
+  assert.equal(closest(plan(few, '2027-01-02').results)?.programId, 'track-intermediate');
+  assert.equal(closest(plan({ ...few, received: ['advanced'] }, '2027-01-02').results), null);
 });
 
 test('이미 신청했으면 신청이 끝난 뒤에도 서류 보완을 안내한다', () => {

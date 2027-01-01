@@ -60,6 +60,14 @@ export interface UnclearCourse {
   conflictId: string;
 }
 
+/** 시스템의 이수 가이드만 필수라고 적은 과목이다. 없으면 충족으로 단정하지 않는다. */
+export interface GuideOnlyCourse {
+  courseId: string;
+  modelId: string;
+  trackIds: string[];
+  conflictId: string;
+}
+
 export interface CourseInfo {
   id: string;
   name: string;
@@ -73,6 +81,7 @@ export interface CourseData {
   departments: { id: Department; name: string }[];
   tracks: Track[];
   unclear: UnclearCourse[];
+  guideOnly: GuideOnlyCourse[];
   models: Record<Level, Model[]>;
   courses: CourseInfo[];
 }
@@ -84,6 +93,8 @@ export interface Source {
   postedAt?: string;
   note?: string;
   url: string;
+  /** 사람이 보는 화면과 원문을 받는 주소가 다르면 적는다. */
+  checkUrl?: string;
   check: 'html' | 'system' | 'manual';
   pageId?: number;
 }
@@ -126,6 +137,8 @@ export interface Step {
   name: string;
   /** 안내가 엇갈려도 늦지 않는 권장 마감이다. 화면의 남은 날짜와 달력은 이 날짜를 쓴다. */
   safeBy: string;
+  /** 권장 마감이 지난 뒤에 보여 줄 말이다. 없으면 일반적인 말을 쓴다. */
+  lateNote?: string;
   /** 신청하거나 서류를 내는 곳이다. 첫 번째를 대표로 쓴다. */
   places: { name: string; url: string; sourceId: string }[];
   periods: Period[];
@@ -147,6 +160,7 @@ export interface Contact {
   id: string;
   name: string;
   phone: string;
+  email: string;
   trackIds: string[];
   sourceId: string;
   quote: string;
@@ -158,7 +172,8 @@ export interface Program {
   name: string;
   /** 제목처럼 자리가 좁은 곳에 쓰는 이름이다. */
   shortName: string;
-  amount: { text: string; note: string; evidence: Evidence[] };
+  /** how는 누구에게 주는지를 "~고, " 뒤에 이어 쓸 수 있게 적은 말이다. 장학금이 없으면 비운다. */
+  amount: { text: string; note: string; how?: string; evidence: Evidence[] };
   steps: Step[];
   conflictIds: string[];
 }

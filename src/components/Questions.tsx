@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import type { Answers } from '../lib/answers.ts';
+import { countPicks } from '../lib/courses.ts';
 import { courseData } from '../lib/data.ts';
 import { LEVEL_NAMES } from '../lib/eligibility.ts';
 import { ENROLLMENT_NAMES } from '../lib/summary.ts';
@@ -22,8 +23,8 @@ const COPY: Record<QuestionView, { title: string; help: string }> = {
     help: '언제 들었는지만 누르면 됩니다. F를 받았거나 수강을 취소한 과목은 빼 주세요.',
   },
   history: {
-    title: '이미 받은 것이 있나요?',
-    help: '같은 단계의 장학금은 한 번만 받을 수 있습니다. 없으면 그대로 넘어가세요.',
+    title: '이미 받거나 신청한 것이 있나요?',
+    help: '이번 학기에 신청했다면 꼭 골라 주세요. 서류 내는 날짜를 알려 드립니다.',
   },
 };
 
@@ -61,7 +62,7 @@ export function Question({ view, answers, onChange }: Props) {
 }
 
 function Fields({ view, answers, onChange }: Props) {
-  const { department, secondMajor, grade, enrollment, picks, received, appliedThisTerm } = answers;
+  const { department, secondMajor, grade, enrollment, received, appliedThisTerm } = answers;
   switch (view) {
     case 'major':
       return (
@@ -108,11 +109,7 @@ function Fields({ view, answers, onChange }: Props) {
       );
     case 'courses':
       return (
-        <CoursePicker
-          departments={secondMajor ? [department!, secondMajor] : [department!]}
-          picks={picks}
-          onChange={(next) => onChange({ picks: next })}
-        />
+        <CoursePicker answers={answers} onChange={(picks) => onChange({ picks })} />
       );
     case 'history':
       return (
@@ -159,7 +156,7 @@ function Fields({ view, answers, onChange }: Props) {
 function Move({ view, answers }: Pick<Props, 'view' | 'answers'>) {
   const index = QUESTIONS.indexOf(view);
   const next = QUESTIONS[index + 1] ?? 'result';
-  const count = Object.keys(answers.picks).length;
+  const count = countPicks(answers, courseData);
   const blocked =
     (view === 'major' && !answers.department && '학과를 골라 주세요') ||
     (view === 'year' && !answers.grade && '학년을 골라 주세요');

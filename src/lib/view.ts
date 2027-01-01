@@ -5,6 +5,9 @@ export const QUESTIONS = ['major', 'year', 'courses', 'history'] as const;
 export type QuestionView = (typeof QUESTIONS)[number];
 export type View = 'start' | QuestionView | 'result' | 'ask';
 
+export const isQuestion = (view: View): view is QuestionView =>
+  (QUESTIONS as readonly string[]).includes(view);
+
 const VIEWS: readonly string[] = [...QUESTIONS, 'result', 'ask'];
 
 function read(): View {

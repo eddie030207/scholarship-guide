@@ -78,8 +78,8 @@ function describeStatus({ status, findings, best }: ProgramResult): string {
   return `${best!.missing.reduce((total, missing) => total + missing.count, 0)}과목 부족`;
 }
 
-export function FindingList({ result, only }: { result: ProgramResult; only?: Status }) {
-  const findings = result.findings.filter((finding) => !only || finding.status === only);
+export function FindingList({ result, hidePassed = false }: { result: ProgramResult; hidePassed?: boolean }) {
+  const findings = result.findings.filter((finding) => !hidePassed || finding.status !== 'pass');
   const { level } = programOf(result.programId);
   return (
     <>
@@ -93,7 +93,7 @@ export function FindingList({ result, only }: { result: ProgramResult; only?: St
           />
         ))}
       </ul>
-      {!only && result.best && result.best.missing.length > 0 && <OtherPaths paths={result.alternatives} />}
+      {!hidePassed && result.best && result.best.missing.length > 0 && <OtherPaths paths={result.alternatives} />}
     </>
   );
 }
@@ -150,9 +150,8 @@ export function Contact({ id }: { id: string }) {
   const contact = contactOf(id);
   return (
     <p className="contact">
-      물어볼 곳은 {contact.name}{' '}
-      <a href={`tel:${contact.phone}`}>{contact.phone}</a>
-      입니다.
+      물어볼 곳은 {contact.name}입니다. 전화 <a href={`tel:${contact.phone}`}>{contact.phone}</a>, 메일{' '}
+      <a href={`mailto:${contact.email}`}>{contact.email}</a>
     </p>
   );
 }
