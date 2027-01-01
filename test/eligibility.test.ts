@@ -1,4 +1,4 @@
-// 공지를 읽고 사람이 먼저 답을 정한 정답표다. 계산 코드가 이 답과 같은지 확인한다.
+// 공지를 읽고 미리 답을 정해 둔 정답표다. 계산 코드가 이 답과 같은지 확인한다.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
