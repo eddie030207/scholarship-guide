@@ -103,6 +103,9 @@ function ReplyView({ question, reply }: { question: string; reply: Reply }) {
       <h3>{question}</h3>
       {reply.kind === 'answer' && (
         <>
+          {reply.passages.some((passage) => passage.conflictId) && (
+            <p className="sign-note">안내마다 내용이 다른 질문입니다. 아래 노란 칸에서 양쪽을 꼭 확인하세요.</p>
+          )}
           <p className="reply-text">{reply.text}</p>
           <p className="ai-label">AI가 아래 공지를 읽고 쓴 답입니다. 틀릴 수 있으니 근거를 확인하세요.</p>
         </>

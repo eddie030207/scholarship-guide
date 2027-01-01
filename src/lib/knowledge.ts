@@ -14,7 +14,10 @@ export interface KnowledgeItem extends SearchItem {
 }
 
 export function buildKnowledge(passages: Passage[], programs: ProgramData, sources: Source[]): KnowledgeItem[] {
-  const titleOf = (id: string) => sources.find((source) => source.id === id)!.title;
+  const nameOf = (id: string) => {
+    const { title, postedAt } = sources.find((source) => source.id === id)!;
+    return postedAt ? `${postedAt}에 나온 「${title}」` : `「${title}」`;
+  };
   return [
     ...passages.map(({ id, sourceId, title, keywords, text }) => ({
       id,
@@ -30,9 +33,9 @@ export function buildKnowledge(passages: Passage[], programs: ProgramData, sourc
       title: conflict.title,
       keywords: '',
       text: [
-        ...conflict.sides.map((side) => `「${titleOf(side.sourceId)}」에는 이렇게 되어 있습니다. ${side.says}`),
-        conflict.advice,
-      ].join(' '),
+        ...conflict.sides.map((side) => `${nameOf(side.sourceId)}에는 이렇게 적혀 있습니다. ${side.says}`),
+        `권장: ${conflict.advice}`,
+      ].join('\n'),
       conflictId: conflict.id,
     })),
   ];

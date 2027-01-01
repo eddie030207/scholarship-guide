@@ -3,7 +3,7 @@ import type { Ai, Chat } from './answer.ts';
 
 /** 단계마다 모델을 두 개까지 차례로 불러도 서버 함수의 제한 시간(30초) 안에 끝나게 한다. */
 const PICK = { timeout: 5_000, maxTokens: 500 };
-const WRITE = { timeout: 8_000, maxTokens: 1_200 };
+const WRITE = { timeout: 8_000, maxTokens: 1_500 };
 
 interface Model {
   name: string;

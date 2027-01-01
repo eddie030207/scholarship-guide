@@ -98,10 +98,16 @@ test('공지와 겹치는 낱말이 거의 없고 AI도 없으면 답이 없다�
   assert.equal((await ask('파이썬으로 정렬 코드 짜줘', null)).kind, 'none');
 });
 
-test('쓰지 않기로 한 문자는 바꿔서 내보낸다', async () => {
-  const write = reply('S\u00b7A\u00b7B등급이 있습니다 \u2014 공지를 확인하세요.', [1]);
+test('답 문장에 섞인 근거 번호는 지우고, 그 번호를 근거 없는 숫자로 보지 않는다', async () => {
+  const write = reply('S등급은 50만 원입니다[1]. 지원 현황에 따라 달라집니다 [1, 77].', [1]);
   const result = await ask(QUESTION, { pick: noPick, write });
-  assert.equal(result.text, 'S/A/B등급이 있습니다, 공지를 확인하세요.');
+  assert.equal(result.text, 'S등급은 50만 원입니다. 지원 현황에 따라 달라집니다.');
+});
+
+test('쓰지 않기로 한 문자는 바꿔서 내보낸다', async () => {
+  const write = reply('S\u00b7A\u00b7B등급이 있습니다 \u2014 공\u2011지를 확인하세요.', [1]);
+  const result = await ask(QUESTION, { pick: noPick, write });
+  assert.equal(result.text, 'S/A/B등급이 있습니다, 공-지를 확인하세요.');
 });
 
 test('개인정보는 두 단계 모두 AI에 가기 전에 가린다', async () => {

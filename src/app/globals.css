@@ -718,6 +718,10 @@ cite {
   font-weight: 600;
 }
 
+.reply .sign-note {
+  margin-top: 0;
+}
+
 .reply-text {
   font-size: 17px;
 }
@@ -751,7 +755,7 @@ cite {
   font-size: 14px;
   gap: 8px;
   margin-top: 64px;
-  padding-block: 28px 120px;
+  padding-block: 28px 48px;
 }
 
 .bottom summary {
@@ -766,7 +770,7 @@ cite {
   margin-block: 8px 16px;
 }
 
-/* 좁은 화면에서만 보이는 결과 바로가기 */
+/* 좁은 화면에서 조건을 고르는 동안에만 아래에 붙어 있는 결과 바로가기 */
 .jump {
   align-items: center;
   background: var(--sign);
@@ -776,10 +780,10 @@ cite {
   color: #fff;
   display: flex;
   gap: 12px;
-  inset-inline: 12px;
   justify-content: space-between;
+  margin-top: 24px;
   padding: 14px 18px;
-  position: fixed;
+  position: sticky;
   text-decoration: none;
 }
 
@@ -795,10 +799,6 @@ cite {
 
   .jump {
     display: none;
-  }
-
-  .bottom {
-    padding-bottom: 48px;
   }
 }
 

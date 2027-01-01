@@ -32,22 +32,24 @@ export function Guide() {
         </button>
       </div>
       <div className="columns">
-        <ProfileForm
-          answers={answers}
-          onChange={(changes) => setAnswers((current) => ({ ...current, ...changes }))}
-        />
+        <div className="inputs">
+          <ProfileForm
+            answers={answers}
+            onChange={(changes) => setAnswers((current) => ({ ...current, ...changes }))}
+          />
+          {outcome && (
+            <a className="jump" href="#result">
+              <span>
+                {first
+                  ? `${programOf(outcome.recommendation!.programId).name} ${first.name}`
+                  : '지금 신청할 수 있는 것이 없습니다'}
+              </span>
+              <strong>{first ? daysLabel(first.daysLeft) : '결과 보기'}</strong>
+            </a>
+          )}
+        </div>
         <Results outcome={outcome} />
       </div>
-      {outcome && (
-        <a className="jump" href="#result">
-          <span>
-            {first
-              ? `${programOf(outcome.recommendation!.programId).name} ${first.name}`
-              : '지금 신청할 수 있는 것이 없습니다'}
-          </span>
-          <strong>{first ? daysLabel(first.daysLeft) : '결과 보기'}</strong>
-        </a>
-      )}
     </>
   );
 }
