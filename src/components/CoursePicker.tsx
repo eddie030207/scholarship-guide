@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { PICK_TERMS, pickTermsFor, type Answers, type PickTerm } from '../lib/answers.ts';
 import { courseData } from '../lib/data.ts';
 import type { CourseInfo, Department } from '../lib/types.ts';
+import { Icon } from './icons.tsx';
 
 interface Props {
   departments: Department[];
@@ -19,11 +20,14 @@ const squeeze = (text: string) => text.replace(/\s/g, '').toLowerCase();
 /** 과목마다 들은 시기를 한 번에 고른다. 고른 단추를 다시 누르면 지워진다. */
 export function CoursePicker({ departments, picks, onChange }: Props) {
   const [query, setQuery] = useState('');
+  const [onlyPicked, setOnlyPicked] = useState(false);
   const courses = useMemo(() => coursesFor(departments), [departments.join()]);
-  const shown = courses.filter((course) =>
-    [course.name, ...(course.aliases ?? [])].some((name) => squeeze(name).includes(squeeze(query))),
+  const count = courses.filter((course) => picks[course.id]).length;
+  const shown = courses.filter(
+    (course) =>
+      (!onlyPicked || count === 0 || picks[course.id]) &&
+      [course.name, ...(course.aliases ?? [])].some((name) => squeeze(name).includes(squeeze(query))),
   );
-  const picked = courses.filter((course) => picks[course.id]);
 
   const toggle = (id: string, term: PickTerm) => {
     const { [id]: current, ...others } = picks;
@@ -31,12 +35,10 @@ export function CoursePicker({ departments, picks, onChange }: Props) {
   };
 
   return (
-    <div className="courses">
-      <p className="hint">
-        들은 시기를 누르세요. 다시 누르면 지워집니다. F를 받았거나 수강을 취소한 과목은 빼 주세요.
-      </p>
-      <div className="course-search">
-        <label>
+    <>
+      <div className="course-tools">
+        <label className="search">
+          <Icon name="search" />
           <span className="visually-hidden">과목 이름으로 찾기</span>
           <input
             type="search"
@@ -45,52 +47,42 @@ export function CoursePicker({ departments, picks, onChange }: Props) {
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
-        <span aria-live="polite">{picked.length}과목 선택</span>
+        {count > 0 && (
+          <label className="switch">
+            <input type="checkbox" checked={onlyPicked} onChange={(event) => setOnlyPicked(event.target.checked)} />
+            <span>고른 {count}과목만</span>
+          </label>
+        )}
       </div>
-      {picked.length > 0 && (
-        <ul className="picked" aria-label="고른 과목">
-          {picked.map((course) => (
-            <li key={course.id}>
-              <button type="button" onClick={() => toggle(course.id, picks[course.id])}>
-                {course.name} <small>{PICK_TERMS[picks[course.id]].label}</small>
-                <span className="visually-hidden">지우기</span>
-                <span aria-hidden="true">×</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="course-list">
-        {GROUPS.map(({ kind, title }) => {
-          const group = shown.filter((course) => course.kind === kind);
-          return group.length === 0 ? null : (
-            <section key={kind}>
-              <h3>{title}</h3>
-              <ul>
-                {group.map((course) => (
-                  <li key={course.id} data-picked={picks[course.id] ? '' : undefined}>
-                    <span>{course.name}</span>
-                    <span className="course-terms" role="group" aria-label={`${course.name} 들은 시기`}>
-                      {pickTermsFor(kind).map((term) => (
-                        <button
-                          key={term}
-                          type="button"
-                          aria-pressed={picks[course.id] === term}
-                          onClick={() => toggle(course.id, term)}
-                        >
-                          {PICK_TERMS[term].label}
-                        </button>
-                      ))}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
-        {shown.length === 0 && <p className="hint">부트캠프에서 인정하는 과목 중에는 없습니다.</p>}
-      </div>
-    </div>
+      {GROUPS.map(({ kind, title }) => {
+        const group = shown.filter((course) => course.kind === kind);
+        return group.length === 0 ? null : (
+          <section key={kind} className="courses">
+            <h2>{title}</h2>
+            <ul>
+              {group.map((course) => (
+                <li key={course.id} data-picked={picks[course.id] ? '' : undefined}>
+                  <span>{course.name}</span>
+                  <span className="terms" role="group" aria-label={`${course.name} 들은 시기`}>
+                    {pickTermsFor(kind).map((term) => (
+                      <button
+                        key={term}
+                        type="button"
+                        aria-pressed={picks[course.id] === term}
+                        onClick={() => toggle(course.id, term)}
+                      >
+                        {PICK_TERMS[term].label}
+                      </button>
+                    ))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+      {shown.length === 0 && <p className="quiet">부트캠프에서 인정하는 과목 중에는 없습니다.</p>}
+    </>
   );
 }
 

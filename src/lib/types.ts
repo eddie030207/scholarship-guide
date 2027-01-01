@@ -91,10 +91,14 @@ export interface Source {
 export interface Evidence {
   sourceId: string;
   quote: string;
+  /** 한 단계에만 해당하는 근거면 그 단계다. */
+  level?: Level;
 }
 
 export interface Rule {
   title: string;
+  /** 이 규칙 때문에 안 될 때 결과 한 줄에 쓰는 까닭이다. */
+  short?: string;
   evidence: Evidence[];
   /** 어느 안내에도 답이 없는 규칙이면 true다. */
   noSource?: boolean;
@@ -134,6 +138,8 @@ export interface DocumentItem {
   name: string;
   how: string;
   url?: string;
+  /** 링크에 쓰는 말이다. */
+  urlName?: string;
   evidence: Evidence[];
 }
 
@@ -150,6 +156,8 @@ export interface Program {
   id: string;
   level: Level | null;
   name: string;
+  /** 제목처럼 자리가 좁은 곳에 쓰는 이름이다. */
+  shortName: string;
   amount: { text: string; note: string; evidence: Evidence[] };
   steps: Step[];
   conflictIds: string[];

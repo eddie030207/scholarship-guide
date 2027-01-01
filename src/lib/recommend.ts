@@ -72,19 +72,33 @@ export const hasEnded = (program: Program, profile: Profile, today: string) =>
 function remainingSteps(program: Program, profile: Profile, today: string): PlannedStep[] {
   if (hasEnded(program, profile, today)) return [];
   const steps = hasApplied(program, profile) ? program.steps.slice(1) : program.steps;
-  return steps
+  return steps.filter((step) => today <= lastDay(step)).map((step) => plan(step, today));
+}
+
+function plan(step: Step, today: string): PlannedStep {
+  const due = dueOf(step, today);
+  return {
+    stepId: step.id,
+    name: step.name,
+    startsOn: startOf(step, today),
+    due,
+    daysLeft: daysBetween(today, due),
+    late: today > step.safeBy,
+  };
+}
+
+/** 조건을 고르기 전에 보여 주는 이번 학기 공통 일정이다. 중급형과 고급형은 일정이 같다. */
+export function termSchedule(programs: ProgramData, today: string): PlannedStep[] {
+  const stepsOf = (id: string) => programs.programs.find((program) => program.id === id)!.steps;
+  const [apply, supplement] = stepsOf('track-advanced');
+  const [basic] = stepsOf('track-basic');
+  return [
+    { ...apply, name: '중급, 고급 신청' },
+    supplement,
+    { ...basic, id: 'basic', name: '초급 신청' },
+  ]
     .filter((step) => today <= lastDay(step))
-    .map((step) => {
-      const due = dueOf(step, today);
-      return {
-        stepId: step.id,
-        name: step.name,
-        startsOn: startOf(step, today),
-        due,
-        daysLeft: daysBetween(today, due),
-        late: today > step.safeBy,
-      };
-    });
+    .map((step) => plan(step, today));
 }
 
 /** 안내마다 마감이 다르면 가장 늦은 날짜다. */

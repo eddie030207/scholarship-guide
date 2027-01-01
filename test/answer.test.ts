@@ -60,6 +60,19 @@ test('근거 번호가 없거나 목록에 없는 번호면 답을 버린다', a
   }
 });
 
+test('어긋나는 안내가 있는 문단을 근거로 쓰면 AI가 말하지 않아도 충돌을 함께 보여 준다', async () => {
+  const write = reply('신청은 2026년 12월 31일까지입니다.', [1]);
+  const result = await ask('중급형 신청 언제까지야?', { pick: noPick, write });
+  assert.equal(result.kind, 'answer');
+  assert.equal(result.passages[0].id, 'apply-period');
+  assert.ok(result.passages.some((item) => item.id === 'conflict-apply-deadline'));
+});
+
+test('충돌이 없는 내용에 붙은 "안내마다 다릅니다"는 지운다', async () => {
+  const write = reply('안내마다 다릅니다. S등급은 50만 원입니다.', [1]);
+  assert.equal((await ask(QUESTION, { pick: noPick, write })).text, 'S등급은 50만 원입니다.');
+});
+
 test('AI가 제목으로 고른 문단을 낱말로 찾은 문단보다 먼저 쓴다', async () => {
   const wanted = knowledge.findIndex((item) => item.id === 'two-milestones') + 1;
   const pick: Chat = async () => JSON.stringify({ picks: [wanted, 999, 'x'] });

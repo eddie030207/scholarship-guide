@@ -1,4 +1,6 @@
 // 마감일을 휴대폰과 컴퓨터 달력에 넣을 수 있는 iCalendar(RFC 5545) 파일로 만든다.
+import { addDays } from './days.ts';
+
 export interface CalendarEntry {
   id: string;
   title: string;
@@ -20,7 +22,7 @@ export function toCalendar(entries: CalendarEntry[], now: Date): string {
       `UID:${entry.id}-${entry.due}@scholarship-guide`,
       `DTSTAMP:${stamp}`,
       `DTSTART;VALUE=DATE:${compact(entry.due)}`,
-      `DTEND;VALUE=DATE:${compact(nextDay(entry.due))}`,
+      `DTEND;VALUE=DATE:${compact(addDays(entry.due, 1))}`,
       `SUMMARY:${escapeText(entry.title)}`,
       `DESCRIPTION:${escapeText(entry.description)}`,
       `URL:${entry.url}`,
@@ -37,10 +39,6 @@ export function toCalendar(entries: CalendarEntry[], now: Date): string {
 }
 
 const compact = (date: string) => date.replaceAll('-', '');
-
-function nextDay(date: string): string {
-  return new Date(Date.parse(date) + 86_400_000).toISOString().slice(0, 10);
-}
 
 const escapeText = (text: string) => text.replace(/[\\;,]/g, '\\$&').replaceAll('\n', '\\n');
 

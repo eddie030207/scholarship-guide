@@ -2,7 +2,7 @@
 import coursesJson from '../../data/courses.json';
 import programsJson from '../../data/programs.json';
 import sourcesJson from '../../data/sources.json';
-import type { CourseData, ProgramData, Source } from './types.ts';
+import type { CourseData, Level, ProgramData, Source } from './types.ts';
 
 export const courseData = coursesJson as CourseData;
 export const programData = programsJson as ProgramData;
@@ -17,4 +17,6 @@ export const sourceOf = (id: string) => sources.find((source) => source.id === i
 export const conflictOf = (id: string) => programData.conflicts.find((conflict) => conflict.id === id)!;
 export const documentOf = (id: string) => programData.documents.find((document) => document.id === id)!;
 export const contactOf = (id: string) => programData.contacts.find((contact) => contact.id === id)!;
+export const evidenceOf = (ruleId: string, level: Level | null) =>
+  programData.rules[ruleId].evidence.filter((item) => !item.level || item.level === level);
 export const programOf = (id: string) => programData.programs.find((program) => program.id === id)!;

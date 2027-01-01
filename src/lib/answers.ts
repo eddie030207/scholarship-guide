@@ -5,8 +5,8 @@ export type PickTerm = 'recent' | 'old' | 'summer' | 'winter';
 
 /** 50% 규칙은 2026학년도 전과 후만 가르므로, 기억하기 어려운 학기까지는 묻지 않는다. */
 export const PICK_TERMS: Record<PickTerm, { label: string; term: Term }> = {
-  recent: { label: '2026학년도', term: { year: 2026, season: 'fall' } },
-  old: { label: '2025 이전', term: { year: 2025, season: 'fall' } },
+  recent: { label: '2026년', term: { year: 2026, season: 'fall' } },
+  old: { label: '2025년까지', term: { year: 2025, season: 'fall' } },
   summer: { label: '2026 여름', term: { year: 2026, season: 'summer' } },
   winter: { label: '이번 겨울', term: { year: 2026, season: 'winter' } },
 };
@@ -49,6 +49,9 @@ export const SAMPLE_ANSWERS: Answers = {
     'intelligent-iot': 'recent',
   },
 };
+
+/** 예시는 이날 본 결과로 고정한다. 마감이 지난 뒤에 처음 온 사람도 일정과 할 일을 볼 수 있다. */
+export const SAMPLE_DAY = '2027-01-02';
 
 /** 학과와 학년을 고르기 전에는 계산할 수 없으므로 null을 돌려준다. */
 export function toProfile(answers: Answers): Profile | null {

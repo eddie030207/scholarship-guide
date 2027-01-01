@@ -1,48 +1,41 @@
 import type { Status } from '../lib/types.ts';
 
-/** 표지판 모양의 로고다. */
-export function ArrowMark() {
+/** 달력에 놓인 두 일정을 본뜬 로고다. */
+export function Logo() {
   return (
-    <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
-      <rect width="32" height="32" rx="7" fill="var(--sign)" />
-      <rect x="3" y="3" width="26" height="26" rx="4.5" fill="none" stroke="#fff" strokeWidth="1.5" />
-      <path d="M11 21 21 11M13 11h8v8" fill="none" stroke="#fff" strokeWidth="3" />
+    <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" className="logo">
+      <rect width="32" height="32" rx="9" />
+      <path d="M9 12h9M15 20h8" />
     </svg>
   );
 }
 
-/** 지금 할 수 있으면 직진, 나중에 할 일이면 오른쪽으로 꺾이는 화살표다. */
-export function RoadArrow({ later }: { later: boolean }) {
-  return (
-    <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true" className="road-arrow">
-      <path
-        d={later ? 'M7 25V15q0-4 4-4h11M16 4l7 7-7 7' : 'M14 25V5M6 12l8-8 8 8'}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3.5"
-      />
-    </svg>
-  );
-}
-
-const STATUS_PATHS: Record<Status, string> = {
-  pass: 'M5.5 10.5 9 14l6-8',
-  check: 'M7.6 7.8a2.5 2.5 0 1 1 3.7 2.2c-.9.5-1.3 1-1.3 1.9M10 14.6v.1',
-  fail: 'M6 10h8',
+const PATHS = {
+  check: 'm4.5 10.4 3.7 3.7 7.3-8',
+  question: 'M7.6 7.6a2.5 2.5 0 1 1 3.7 2.2c-.9.5-1.3 1-1.3 1.9M10 14.6v.1',
+  minus: 'M6 10h8',
+  alert: 'M10 5.4v5.4M10 14.3v.1',
+  down: 'm5 7.5 5 5 5-5',
+  back: 'm12 4.5-5.5 5.5 5.5 5.5',
+  out: 'M8 4.5H4.5v11h11V12M11.5 3.5h5v5M16.5 3.5 9.5 10.5',
+  calendar: 'M3.5 5.5h13v11h-13zM3.5 9.2h13M7 3.2v4M13 3.2v4',
+  search: 'M8.8 3.5a5.3 5.3 0 1 1 0 10.6 5.3 5.3 0 0 1 0-10.6ZM12.8 12.8l3.9 3.9',
 };
+
+export function Icon({ name }: { name: keyof typeof PATHS }) {
+  return (
+    <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" className="icon">
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}
+
+const STATUS_ICONS: Record<Status, keyof typeof PATHS> = { pass: 'check', check: 'question', fail: 'minus' };
 
 export function StatusIcon({ status }: { status: Status }) {
   return (
-    <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" className="status-icon" data-status={status}>
-      <circle cx="10" cy="10" r="9.5" fill="currentColor" />
-      <path
-        d={STATUS_PATHS[status]}
-        fill="none"
-        stroke="#fff"
-        strokeWidth="1.9"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    <span className="status-icon" data-status={status}>
+      <Icon name={STATUS_ICONS[status]} />
+    </span>
   );
 }

@@ -1,13 +1,17 @@
 import { conflictOf, sourceOf } from '../lib/data.ts';
 import { formatDate } from '../lib/format.ts';
 import type { Evidence } from '../lib/types.ts';
+import { Icon } from './icons.tsx';
 
 /** 판정마다 근거 문장과 원문 링크를 붙인다. */
 export function EvidenceList({ evidence }: { evidence: Evidence[] }) {
   if (evidence.length === 0) return null;
   return (
     <details className="evidence">
-      <summary>근거 보기</summary>
+      <summary>
+        근거 공지 보기
+        <Icon name="down" />
+      </summary>
       <ul>
         {evidence.map(({ sourceId, quote }) => (
           <li key={sourceId + quote}>
@@ -21,22 +25,25 @@ export function EvidenceList({ evidence }: { evidence: Evidence[] }) {
 }
 
 /** 안내가 서로 다르면 섞지 않고 양쪽을 그대로 보여 준다. */
-export function ConflictBox({ id }: { id: string }) {
+export function ConflictBox({ id, open = false }: { id: string; open?: boolean }) {
   const conflict = conflictOf(id);
   return (
-    <div className="conflict">
-      <p>
+    <details className="conflict" open={open}>
+      <summary>
+        <Icon name="alert" />
         <strong>{conflict.title}</strong>
-      </p>
+        <Icon name="down" />
+      </summary>
       <ul>
         {conflict.sides.map((side) => (
           <li key={side.sourceId}>
-            {side.says} <SourceLink id={side.sourceId} />
+            <strong>{side.says}</strong>
+            <SourceLink id={side.sourceId} />
           </li>
         ))}
       </ul>
       <p>{conflict.advice}</p>
-    </div>
+    </details>
   );
 }
 

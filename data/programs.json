@@ -38,6 +38,7 @@
   ],
   "rules": {
     "department-track": {
+      "short": "해당 트랙 없음",
       "title": "학과마다 신청할 수 있는 트랙이 정해져 있습니다.",
       "evidence": [
         {
@@ -58,20 +59,23 @@
       "evidence": [
         {
           "sourceId": "notice-track-apply",
+          "level": "advanced",
           "quote": "고급형 이수의 경우, 교과형 또는 몰입형 교과목 1과목만 수료한 것은 이수로 인정되지 않으므로 이수모델(이수조건)을 반드시 확인하시길 바랍니다."
         },
         {
           "sourceId": "notice-track-apply",
           "quote": "서로 다른 트랙의 교과목을 임의로 조합하여 이수조건을 충족할 수 없습니다."
         },
-        { "sourceId": "system-intermediate", "quote": "('AI 스프린트 PBL' 수료 필수)" },
+        { "sourceId": "system-intermediate", "level": "intermediate", "quote": "('AI 스프린트 PBL' 수료 필수)" },
         {
           "sourceId": "briefing",
+          "level": "advanced",
           "quote": "[고급형 이수 조건 5] 중/고급 교과형 6과목 중 1과목은 필수로 '교과형 PBL'을 수료해야 이수 인정"
         }
       ]
     },
     "recent-half": {
+      "short": "2026년 과목 부족",
       "title": "제출하는 과목의 50% 이상이 2026년 이후에 들은 과목이어야 합니다.",
       "evidence": [
         {
@@ -85,6 +89,7 @@
       ]
     },
     "basic-year": {
+      "short": "2026년 과목 없음",
       "title": "초급형은 2026학년도 이후에 들은 과목만 인정됩니다.",
       "evidence": [
         {
@@ -112,6 +117,7 @@
       "noSource": true
     },
     "same-level": {
+      "short": "중복 불가",
       "title": "같은 단계 장학금은 한 번만 받을 수 있고, 고급형 다음에 중급형은 받을 수 없습니다.",
       "evidence": [
         {
@@ -121,6 +127,7 @@
       ]
     },
     "basic-after-higher": {
+      "short": "중복 불가",
       "title": "중급형이나 고급형을 이수했으면 초급형은 신청할 수 없습니다.",
       "evidence": [
         {
@@ -130,6 +137,7 @@
       ]
     },
     "once-per-term": {
+      "short": "한 학기 한 번",
       "title": "장학금은 한 학기에 한 번만 신청할 수 있습니다.",
       "evidence": [
         {
@@ -167,6 +175,7 @@
       ]
     },
     "milestone-grade": {
+      "short": "4학년만",
       "title": "마일스톤 장학금은 4학년 재학생만 신청할 수 있습니다.",
       "evidence": [
         {
@@ -263,6 +272,7 @@
       "name": "활동계획서",
       "how": "공지에 붙은 양식을 씁니다. 장학금을 어디에 쓸지도 꼭 적어야 합니다.",
       "url": "https://swedu.pusan.ac.kr/bbs/swedu/2265/1490578/artclView.do",
+      "urlName": "양식 받기",
       "evidence": [{ "sourceId": "form", "quote": "장학금 활용계획 포함 必" }]
     },
     {
@@ -270,6 +280,7 @@
       "name": "활동결과보고서 및 장학금신청서",
       "how": "공지에 붙은 양식을 씁니다. 결과보고서와 장학금신청서가 한 파일입니다.",
       "url": "https://swedu.pusan.ac.kr/bbs/swedu/2265/1490578/artclView.do",
+      "urlName": "양식 받기",
       "evidence": [{ "sourceId": "notice-track-apply", "quote": "활동결과보고서 및 장학금신청서" }]
     },
     {
@@ -277,6 +288,7 @@
       "name": "성적증명서",
       "how": "성적 확정일(1월 6일) 뒤에 인터넷증명발급시스템에서 뗀 것만 인정됩니다.",
       "url": "https://pnu.certpia.com/",
+      "urlName": "발급 사이트 열기",
       "evidence": [
         {
           "sourceId": "notice-track-apply",
@@ -299,6 +311,7 @@
       "name": "성적증명서",
       "how": "지정 교과목을 들었는지 확인하는 용도입니다.",
       "url": "https://pnu.certpia.com/",
+      "urlName": "발급 사이트 열기",
       "evidence": [
         { "sourceId": "notice-basic", "quote": "성적증명서 1부(지정 교과목 수강 내역 확인용)" }
       ]
@@ -308,6 +321,7 @@
       "name": "활동 실적과 증빙서류",
       "how": "AI융합교육원이 운영한 프로그램은 증빙서류를 내지 않아도 됩니다.",
       "url": "https://swcss.pusan.ac.kr/milestone",
+      "urlName": "마일스톤 점수표 보기",
       "evidence": [
         {
           "sourceId": "system-milestone",
@@ -321,6 +335,7 @@
       "id": "track-advanced",
       "level": "advanced",
       "name": "고급형 트랙 이수 장학금",
+      "shortName": "고급형 장학금",
       "amount": {
         "text": "최대 100만 원",
         "note": "성적에 따라 달라집니다. 성적별 금액은 공지에 없습니다.",
@@ -392,6 +407,7 @@
       "id": "track-intermediate",
       "level": "intermediate",
       "name": "중급형 트랙 이수 장학금",
+      "shortName": "중급형 장학금",
       "amount": {
         "text": "최대 50만 원",
         "note": "성적에 따라 달라집니다. 성적별 금액은 공지에 없습니다.",
@@ -463,6 +479,7 @@
       "id": "track-basic",
       "level": "basic",
       "name": "초급형 트랙 이수 인정",
+      "shortName": "초급형 이수",
       "amount": {
         "text": "장학금 없음",
         "note": "이수만 인정됩니다. 만족도조사까지 하면 선착순 40명에게 기념품을 줍니다.",
@@ -517,6 +534,7 @@
       "id": "milestone",
       "level": null,
       "name": "마일스톤 장학금",
+      "shortName": "마일스톤 장학금",
       "amount": {
         "text": "S 50만 원, A 30만 원, B 20만 원",
         "note": "점수 순으로 30명 안팎을 뽑습니다. 지원 현황에 따라 금액과 인원이 달라질 수 있습니다.",
