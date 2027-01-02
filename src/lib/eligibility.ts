@@ -1,5 +1,6 @@
 // 장학금 자격을 규칙 데이터로 계산한다. AI를 쓰지 않고, 입력한 내용은 이 함수 밖으로 나가지 않는다.
 // 학교 공지에 분명히 적힌 조건만 미달로 판정하고, 안내가 엇갈리거나 없으면 확인 필요로 둔다.
+import { copy, fill } from './copy.ts';
 import type {
   CourseData,
   Finding,
@@ -27,18 +28,20 @@ import type {
 const SEASONS: Season[] = ['spring', 'summer', 'fall', 'winter'];
 const STATUS_ORDER: Status[] = ['pass', 'check', 'fail'];
 
+const { reasons, words } = copy;
+
 export const LEVEL_NAMES: Record<Level, string> = {
-  basic: '초급형',
-  intermediate: '중급형',
-  advanced: '고급형',
+  basic: words.basic,
+  intermediate: words.intermediate,
+  advanced: words.advanced,
 };
 
 export const SLOT_NAMES: Record<Slot, string> = {
-  beginner: '초급 교과형',
-  intermediate: '중급 교과형',
-  advanced: '고급 교과형',
-  intermediateImmersion: '중급 몰입형',
-  advancedImmersion: '고급 몰입형',
+  beginner: words.beginnerSlot,
+  intermediate: words.intermediateSlot,
+  advanced: words.advancedSlot,
+  intermediateImmersion: words.intermediateImmersionSlot,
+  advancedImmersion: words.advancedImmersionSlot,
 };
 
 interface Candidate {
@@ -120,7 +123,7 @@ function noTrackFinding(level: Level, profile: Profile, courses: CourseData): Fi
   return {
     ruleId: 'department-track',
     status: 'fail',
-    message: `지금 학과로 신청할 수 있는 트랙(${names.join(', ')})에는 ${LEVEL_NAMES[level]}이 없습니다.`,
+    message: fill(reasons.noTrack, { '트랙 목록': names.join(', '), 단계: LEVEL_NAMES[level] }),
   };
 }
 
@@ -138,21 +141,22 @@ function courseFindings(
       ? {
           ruleId: 'second-major',
           status: 'check',
-          message: `${track.name} 트랙은 복수전공 학과로만 신청할 수 있는데, 복수전공생을 인정하는지는 공지에 없습니다.`,
+          message: fill(reasons.secondMajor, { 트랙: track.name }),
         }
       : {
           ruleId: 'department-track',
           status: 'pass',
-          message: `${track.name} 트랙은 지금 학과로 신청할 수 있습니다.`,
+          message: fill(reasons.track, { 트랙: track.name }),
         },
   ];
 
+  const target = { 단계: LEVEL_NAMES[level], 이수모델: model.name };
   if (!best.complete) {
     const needed = path.missing.map((missing) => describeMissing(missing, nameOf)).join(', ');
     findings.push({
       ruleId: 'model',
       status: 'fail',
-      message: `${LEVEL_NAMES[level]} ${model.name}까지 ${needed}이 더 필요합니다.`,
+      message: fill(reasons.modelMissing, { ...target, '모자란 과목': needed }),
     });
     return findings;
   }
@@ -160,7 +164,7 @@ function courseFindings(
   findings.push({
     ruleId: 'model',
     status: 'pass',
-    message: `${LEVEL_NAMES[level]} ${model.name}의 과목을 모두 들었습니다(${path.picked.map(nameOf).join(', ')}).`,
+    message: fill(reasons.model, { ...target, '과목 목록': path.picked.map(nameOf).join(', ') }),
   });
 
   findings.push(yearFinding(level, best, courses, programs));
@@ -170,14 +174,18 @@ function courseFindings(
     findings.push({
       ruleId: 'round-basis',
       status: 'check',
-      message: `겨울계절학기 과목(${names})을 넣어야 조건이 채워집니다. 이번 신청은 ${programs.round.name} 기준이라 인정되는지 확인이 필요합니다.`,
+      message: fill(reasons.winter, { '과목 목록': names, 학기: programs.round.name }),
     });
   }
   for (const item of best.unclear) {
     findings.push({
       ruleId: 'unclear-course',
       status: 'check',
-      message: `${nameOf(item.courseId)}을 ${track.name} 트랙의 ${SLOT_NAMES[item.slot]} 과목으로 인정하는지가 안내마다 다릅니다.`,
+      message: fill(reasons.unclear, {
+        과목: nameOf(item.courseId),
+        트랙: track.name,
+        '과목 종류': SLOT_NAMES[item.slot],
+      }),
       conflictId: item.conflictId,
     });
   }
@@ -185,7 +193,7 @@ function courseFindings(
     findings.push({
       ruleId: 'guide-only',
       status: 'check',
-      message: `시스템의 이수 가이드에는 ${nameOf(item.courseId)}도 필수로 되어 있는데, 들은 과목에 없습니다.`,
+      message: fill(reasons.guideOnly, { 과목: nameOf(item.courseId) }),
       conflictId: item.conflictId,
     });
   }
@@ -194,31 +202,18 @@ function courseFindings(
 
 /** 과목을 언제 들었는지 판정한다. 초급형은 1과목뿐이라 비율이 아니라 연도만 본다. */
 function yearFinding(level: Level, best: Candidate, courses: CourseData, programs: ProgramData): Finding {
-  const { fromYear, ratio, immersionWeight } = programs.recentRule;
   const { picked, recent, total } = best.path;
-  const status = recent >= total * ratio ? 'pass' : 'fail';
+  const status = recent >= total * programs.recentRule.ratio ? 'pass' : 'fail';
   if (level === 'basic') {
-    return {
-      ruleId: 'basic-year',
-      status,
-      message:
-        status === 'pass'
-          ? `${fromYear}학년도 이후에 들은 과목이라 인정됩니다.`
-          : `초급형은 ${fromYear}학년도 이후에 들은 과목만 인정되는데, 그 뒤에 들은 초급 과목이 없습니다.`,
-    };
+    return { ruleId: 'basic-year', status, message: status === 'pass' ? reasons.basicYear : reasons.basicYearMissing };
   }
-  const count = `${fromYear}년 이후 과목이 ${total}과목 중 ${recent}과목`;
-  const counting = picked.some((id) => isImmersion(id, courses))
-    ? ` 몰입형은 ${immersionWeight}과목으로 셉니다.`
-    : '';
-  return {
-    ruleId: 'recent-half',
-    status,
-    message:
-      status === 'pass'
-        ? `${count}이라 50% 이상입니다.${counting}`
-        : `${count}이라 50%에 못 미칩니다. ${fromYear}년 이후 과목이 ${best.gap}과목 더 필요합니다.${counting}`,
-  };
+  const message = fill(status === 'pass' ? reasons.recent : reasons.recentMissing, {
+    전체: total,
+    최근: recent,
+    '모자란 수': best.gap,
+  });
+  const hasImmersion = picked.some((id) => isImmersion(id, courses));
+  return { ruleId: 'recent-half', status, message: hasImmersion ? `${message} ${reasons.immersion}` : message };
 }
 
 /** 이미 받은 단계와 이번 학기 신청 여부를 판정한다. */
@@ -230,19 +225,19 @@ function historyFindings(level: Level, profile: Profile): Finding[] {
         {
           ruleId: 'basic-after-higher',
           status: 'fail',
-          message: '이미 더 높은 단계를 이수해서 초급형은 신청할 수 없습니다.',
+          message: reasons.basicAfterHigher,
         },
       ];
     }
     if (received.includes('basic')) {
-      return [{ ruleId: 'same-level', status: 'fail', message: '초급형은 이미 이수 인정을 받았습니다.' }];
+      return [{ ruleId: 'same-level', status: 'fail', message: reasons.basicReceived }];
     }
     return appliedThisTerm
       ? [
           {
             ruleId: 'basic-after-higher',
             status: 'check',
-            message: `이번 학기에 ${LEVEL_NAMES[appliedThisTerm]}을 신청했습니다. 중급형이나 고급형 이수자는 초급형을 신청할 수 없으니 담당 팀에 확인하세요.`,
+            message: fill(reasons.basicWhileApplied, { 단계: LEVEL_NAMES[appliedThisTerm] }),
           },
         ]
       : [];
@@ -253,26 +248,26 @@ function historyFindings(level: Level, profile: Profile): Finding[] {
     findings.push({
       ruleId: 'same-level',
       status: 'fail',
-      message: `이미 ${LEVEL_NAMES[level]}을 받아서 같은 단계는 다시 받을 수 없습니다.`,
+      message: fill(reasons.received, { 단계: LEVEL_NAMES[level] }),
     });
   } else if (level === 'intermediate' && received.includes('advanced')) {
     findings.push({
       ruleId: 'same-level',
       status: 'fail',
-      message: '고급형을 먼저 받으면 중급형은 이어서 받을 수 없습니다.',
+      message: reasons.advancedFirst,
     });
   }
   if (appliedThisTerm === level) {
     findings.push({
       ruleId: 'already-applied',
       status: 'pass',
-      message: '이미 신청했으니 다시 신청하지 말고 서류 보완만 하면 됩니다.',
+      message: reasons.applied,
     });
   } else if (appliedThisTerm) {
     findings.push({
       ruleId: 'once-per-term',
       status: 'fail',
-      message: `이번 학기에 이미 ${LEVEL_NAMES[appliedThisTerm]} 장학금을 신청해서 한 번 더 신청할 수 없습니다.`,
+      message: fill(reasons.oncePerTerm, { 단계: LEVEL_NAMES[appliedThisTerm] }),
     });
   }
   return findings;
@@ -285,14 +280,14 @@ function studentFindings(profile: Profile): Finding[] {
     findings.push({
       ruleId: 'enrollment',
       status: 'check',
-      message: '국가 지침에는 휴학생, 졸업생, 졸업유예생에게 장학금을 줄 수 없다고 되어 있습니다. 신청하기 전에 확인이 필요합니다.',
+      message: reasons.enrollment,
     });
   }
   if (profile.grade < 3) {
     findings.push({
       ruleId: 'grade-track',
       status: 'check',
-      message: '1, 2학년은 이수 장학금을 받을 수 있는지 확인이 필요합니다.',
+      message: reasons.lowGrade,
       conflictId: 'grade-limit',
     });
   }
@@ -311,16 +306,12 @@ function evaluateMilestone(
     {
       ruleId: 'milestone-grade',
       status: isSenior ? 'pass' : 'fail',
-      message: isSenior ? '4학년 재학생이라 신청할 수 있습니다.' : '4학년 재학생만 신청할 수 있습니다.',
+      message: isSenior ? reasons.senior : reasons.notSenior,
     },
     {
       ruleId: 'milestone-member',
       status: finished || expected ? 'pass' : 'check',
-      message: finished
-        ? '부트캠프 이수자입니다.'
-        : expected
-          ? '지금 들은 과목으로 이수 예정자에 해당합니다.'
-          : '지금 들은 과목으로는 이수 예정자인지 알 수 없습니다.',
+      message: finished ? reasons.finished : expected ? reasons.expected : reasons.unknownMember,
     },
   ];
   return {
@@ -510,10 +501,14 @@ function tryModel(
 
 export function describeMissing(missing: Missing, nameOf: (id: string) => string): string {
   const notes = [
-    ...missing.must.map((id) => `${nameOf(id)} 필수`),
-    ...(missing.needsPbl ? ['교과형 PBL로 1과목'] : []),
+    ...missing.must.map((id) => fill(words.must, { 과목: nameOf(id) })),
+    ...(missing.needsPbl ? [words.pbl] : []),
   ];
-  return `${SLOT_NAMES[missing.slot]}${notes.length > 0 ? `(${notes.join(', ')})` : ''} ${missing.count}과목`;
+  return fill(words.missing, {
+    '과목 종류': SLOT_NAMES[missing.slot],
+    조건: notes.length > 0 ? `(${notes.join(', ')})` : '',
+    '모자란 수': missing.count,
+  });
 }
 
 function tracksFor(profile: Profile, courses: CourseData): { track: Track; viaSecondMajor: boolean }[] {

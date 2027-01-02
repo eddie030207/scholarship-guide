@@ -171,8 +171,8 @@ export interface Program {
   name: string;
   /** 제목처럼 자리가 좁은 곳에 쓰는 이름이다. */
   shortName: string;
-  /** how는 누구에게 주는지를 "~고, " 뒤에 이어 쓸 수 있게 적은 말이다. 장학금이 없으면 비운다. */
-  amount: { text: string; note: string; how?: string; evidence: Evidence[] };
+  /** how는 누구에게 어떻게 주는지를 한 문장으로 적은 말이다. */
+  amount: { text: string; note: string; how: string; evidence: Evidence[] };
   steps: Step[];
   conflictIds: string[];
 }

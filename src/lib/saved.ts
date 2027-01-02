@@ -9,10 +9,12 @@ export interface Saved {
   done: string[];
   /** 내 조건이 아니라 예시 학생의 결과를 보는 중이면 true다. */
   sample: boolean;
+  /** 내 결과를 한 번이라도 봤으면 true다. 조건을 바꿀 때 바로 결과로 돌아갈 수 있게 한다. */
+  seen: boolean;
 }
 
 const KEY = 'scholarship-guide:v1';
-const EMPTY: Saved = { answers: EMPTY_ANSWERS, done: [], sample: false };
+const EMPTY: Saved = { answers: EMPTY_ANSWERS, done: [], sample: false, seen: false };
 
 let current: Saved | null = null;
 const listeners = new Set<() => void>();

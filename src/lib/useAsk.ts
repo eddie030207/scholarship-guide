@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { copy } from './copy.ts';
 import { maskPersonal } from './mask.ts';
 
 export interface Reply {
@@ -16,12 +17,7 @@ export type AskState =
 export const MAX_LENGTH = 300;
 
 /** 공식 피드백 게시판에 올라온 질문이다. 표현만 다듬었다. */
-export const EXAMPLES = [
-  '마일스톤은 4학년만 대상인가요?',
-  '1,000점을 다 채워야 장학금을 받나요?',
-  'TOPCIT도 기간 안에 쳐야 인정인가요?',
-  '마일스톤 장학금 금액은 어떻게 되나요?',
-];
+export const EXAMPLES = [copy.ask.example1, copy.ask.example2, copy.ask.example3, copy.ask.example4];
 
 /** 어느 화면에서 물어도 답은 질문 화면에 나오도록 상태를 한곳에 둔다. */
 export function useAsk() {
@@ -42,7 +38,7 @@ export function useAsk() {
         response.ok ? { step: 'done', question, reply: body } : { step: 'failed', message: body.message },
       );
     } catch {
-      setState({ step: 'failed', message: '답을 가져오지 못했습니다. 잠시 뒤에 다시 물어봐 주세요.' });
+      setState({ step: 'failed', message: copy.ask.failed });
     }
   }
 

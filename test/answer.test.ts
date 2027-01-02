@@ -79,13 +79,13 @@ test('AI가 꺼져 있어도 서류 보완을 물으면 서류 보완 기한이 
 });
 
 test('양쪽 날짜를 맞게 말한 답은 충돌 문단의 번호를 빠뜨려도 버리지 않는다', async () => {
-  const text = '안내마다 다릅니다. 공지에는 2026년 12월 31일까지, 시스템에는 2027년 1월 4일까지로 되어 있습니다.';
+  const text = '안내마다 달라요. 공지에는 2026년 12월 31일까지, 시스템에는 2027년 1월 4일까지로 되어 있습니다.';
   const result = await ask('중급형 신청 언제까지야?', { pick: noPick, write: reply(text, [1]) });
   assert.equal(result.text, text);
 });
 
 test('충돌이 없는 내용에 붙은 "안내마다 다릅니다"는 지운다', async () => {
-  const write = reply('안내마다 다릅니다. S등급은 50만 원입니다.', [1]);
+  const write = reply('안내마다 달라요. S등급은 50만 원입니다.', [1]);
   assert.equal((await ask(QUESTION, { pick: noPick, write })).text, 'S등급은 50만 원입니다.');
 });
 

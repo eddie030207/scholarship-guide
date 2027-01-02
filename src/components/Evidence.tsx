@@ -1,3 +1,4 @@
+import { copy } from '../lib/copy.ts';
 import { conflictOf, sourceOf } from '../lib/data.ts';
 import { formatDate } from '../lib/format.ts';
 import type { Evidence } from '../lib/types.ts';
@@ -9,7 +10,7 @@ export function EvidenceList({ evidence }: { evidence: Evidence[] }) {
   return (
     <details className="evidence">
       <summary>
-        근거 공지 보기
+        {copy.why.evidence}
         <Icon name="down" />
       </summary>
       <ul>

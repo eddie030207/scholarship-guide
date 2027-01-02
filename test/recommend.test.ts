@@ -5,8 +5,8 @@ import { EMPTY_ANSWERS, SAMPLE_ANSWERS, toProfile, type Answers } from '../src/l
 import { toCalendar } from '../src/lib/calendar.ts';
 import { evaluate } from '../src/lib/eligibility.ts';
 import { fillUnasked, hasUnasked, pickedCourses } from '../src/lib/courses.ts';
-import { formatDay, formatPeriod } from '../src/lib/format.ts';
-import { askIfApplied, closest, recommend } from '../src/lib/recommend.ts';
+import { formatDay, formatLeft, formatPeriod, formatRange } from '../src/lib/format.ts';
+import { askIfApplied, closest, recommend, termPrograms } from '../src/lib/recommend.ts';
 import type { CourseData, ProgramData } from '../src/lib/types.ts';
 
 const read = (name: string) =>
@@ -184,6 +184,24 @@ test('모자라면 과목이 가장 적게 남은 단계를 찾는다', () => {
 test('날짜를 요일까지 맞게 쓴다', () => {
   assert.equal(formatDay('2027-01-04'), '1월 4일(월)');
   assert.equal(formatPeriod('2027-01-06', '2027-01-08'), '1월 6일(수)부터 1월 8일(금)까지');
+  assert.equal(formatRange('2027-01-06', '2027-01-08'), '1월 6일~8일');
+  assert.equal(formatRange('2027-01-30', '2027-02-02'), '1월 30일~2월 2일');
+  assert.equal(formatRange(null, '2027-01-08'), '1월 8일(금)');
+  assert.deepEqual([1, 2, 3].map(formatLeft), ['하루', '이틀', '3일']);
+});
+
+test('첫 화면의 카드는 일정이 남은 장학금만 보여 주고, 지난 단계는 끝난 것으로 둔다', () => {
+  const cards = (today: string) =>
+    termPrograms(programs, today).map(
+      ({ program, steps }) => `${program.id} ${steps.map((step) => Math.max(step.daysLeft, -1)).join(',')}`,
+    );
+  assert.deepEqual(cards('2026-12-30'), ['track-advanced 1,9', 'track-intermediate 1,9', 'track-basic 18', 'milestone 1']);
+  assert.deepEqual(cards('2027-01-02'), ['track-advanced 2,6', 'track-intermediate 2,6', 'track-basic 15']);
+  // 신청은 끝났지만 신청한 학생의 서류 보완이 남은 날이다.
+  assert.deepEqual(cards('2027-01-06'), ['track-advanced -1,2', 'track-intermediate -1,2', 'track-basic 11']);
+  assert.deepEqual(cards('2027-01-12'), ['track-basic 5']);
+  // 모두 끝나면 날짜 없이 이름과 금액만 보여 준다.
+  assert.deepEqual(cards('2027-01-20'), ['track-advanced ', 'track-intermediate ', 'track-basic ']);
 });
 
 test('달력 파일은 종일 일정이고 한 줄이 75바이트를 넘지 않는다', () => {

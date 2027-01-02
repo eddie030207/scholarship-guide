@@ -1,4 +1,5 @@
 import { TERM_CHOICES, type Answers } from '../lib/answers.ts';
+import { copy } from '../lib/copy.ts';
 import { coursesFor, pickedCourses } from '../lib/courses.ts';
 import { courseData } from '../lib/data.ts';
 import type { CourseInfo } from '../lib/types.ts';
@@ -8,20 +9,11 @@ interface Props {
   onChange: (picks: Answers['picks']) => void;
 }
 
-const GROUPS: { kind: CourseInfo['kind']; title: string }[] = [
-  { kind: 'regular', title: '교과형 과목' },
-  { kind: 'immersion', title: '몰입형 과목(계절학기 PBL)' },
-];
+const KINDS: CourseInfo['kind'][] = ['regular', 'immersion'];
 
 const TERM_QUESTIONS: Record<CourseInfo['kind'], { title: string; help: string }> = {
-  regular: {
-    title: '이 중 2026년에 들은 과목을 눌러 주세요',
-    help: '장학금 조건에 2026년 이후 과목의 비율이 있어서 묻습니다. 누르지 않은 과목은 2025년까지 들은 것으로 계산합니다.',
-  },
-  immersion: {
-    title: '이번 겨울 계절학기에 듣는 과목을 눌러 주세요',
-    help: '누르지 않은 과목은 2026년 여름에 들은 것으로 계산합니다.',
-  },
+  regular: { title: copy.when.title, help: copy.when.help },
+  immersion: { title: copy.when.winterTitle, help: copy.when.winterHelp },
 };
 
 /** 들은 과목을 모두 고른다. 언제 들었는지는 다음 화면에서 고른 과목만 놓고 묻는다. */
@@ -32,21 +24,26 @@ export function CoursePicker({ answers, onChange }: Props) {
     const { [id]: current, ...others } = picks;
     onChange(current === undefined ? { ...picks, [id]: null } : others);
   };
-  return GROUPS.map(({ kind, title }) => (
-    <Keywords
-      key={kind}
-      legend={title}
-      courses={courses.filter((course) => course.kind === kind)}
-      isOn={(id) => id in picks}
-      onToggle={toggle}
-    />
-  ));
+  return (
+    <>
+      {KINDS.map((kind) => (
+        <Keywords
+          key={kind}
+          legend={copy.courses[kind]}
+          courses={courses.filter((course) => course.kind === kind)}
+          isOn={(id) => id in picks}
+          onToggle={toggle}
+        />
+      ))}
+      <p className="quiet">{copy.courses.other}</p>
+    </>
+  );
 }
 
 /** 고른 과목에 교과형과 몰입형이 섞여 있으면 질문이 둘이다. */
 export const termQuestions = (answers: Answers) => {
   const picked = pickedCourses(answers, courseData);
-  return GROUPS.map(({ kind }) => ({
+  return KINDS.map((kind) => ({
     kind,
     ...TERM_QUESTIONS[kind],
     courses: picked.filter((course) => course.kind === kind),

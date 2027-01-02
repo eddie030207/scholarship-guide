@@ -1,8 +1,7 @@
+import { copy } from '../lib/copy.ts';
 import { programData } from '../lib/data.ts';
-import { buildWeeks } from '../lib/days.ts';
-import { formatDay, formatPeriod } from '../lib/format.ts';
-import { termSchedule } from '../lib/recommend.ts';
-import { Calendar } from './Calendar.tsx';
+import { termPrograms } from '../lib/recommend.ts';
+import { Card, CardEdge } from './Card.tsx';
 
 interface Props {
   today: string | null;
@@ -12,57 +11,52 @@ interface Props {
   onSample: () => void;
 }
 
-/** 첫 화면이다. 조건을 고르기 전에도 이번 주 일정은 바로 보인다. */
+/** 첫 화면이다. 이번 학기 장학금을 카드로 겹쳐 보여 준다. */
 export function Start({ today, hasAnswers, onBegin, onSample }: Props) {
+  const programs = today ? termPrograms(programData, today) : [];
+  const hasEnded = today !== null && programs.every(({ steps }) => steps.length === 0);
   return (
-    <>
-      <h1>내가 받을 수 있는 부트캠프 장학금을 찾아 드립니다</h1>
-      <p className="lead">질문 5개에 답하면 자격과 서류, 마감을 근거 공지와 함께 보여 줍니다.</p>
-      <section className="schedule" aria-labelledby="schedule-title">
-        <h2 id="schedule-title">이번 주 일정</h2>
-        {today ? <Schedule today={today} /> : <div className="calendar" />}
-      </section>
-      <div className="actions">
-        {hasAnswers ? (
-          <>
-            <a className="button" href="#result">
-              내 결과 보기
-            </a>
-            <a className="text-button" href="#major">
-              조건 바꾸기
-            </a>
-          </>
-        ) : (
-          <>
-            <a className="button" href="#major" onClick={onBegin}>
-              내 조건 고르기
-            </a>
-            <button className="text-button" type="button" onClick={onSample}>
-              예시 학생으로 먼저 보기
-            </button>
-          </>
-        )}
+    <div className="start">
+      <div>
+        <h1>{copy.start.title}</h1>
+        <p className="lead">{hasEnded ? copy.start.ended : copy.start.lead}</p>
       </div>
-      <p className="promise">고른 조건은 이 브라우저에만 저장됩니다.</p>
-    </>
-  );
-}
-
-function Schedule({ today }: { today: string }) {
-  const steps = termSchedule(programData, today);
-  if (steps.length === 0) return <p className="quiet">이번 학기 신청은 모두 끝났습니다.</p>;
-  const weeks = buildWeeks(
-    today,
-    steps.map((step) =>
-      // 막대가 이번 주를 넘어가면 어디서 끝나는지 보이지 않으므로 날짜를 적는다.
-      step.daysLeft >= 7 ? { ...step, name: `${step.name}, ${formatDay(step.due)}까지` } : step,
-    ),
-    1,
-  );
-  return (
-    <Calendar
-      weeks={weeks}
-      label={steps.map((step) => `${step.name}은 ${formatPeriod(step.startsOn, step.due)}입니다.`).join(' ')}
-    />
+      {/* 금액이 가장 큰 첫 장학금을 맨 앞에 놓는다. */}
+      <ul className="stack">
+        {programs.toReversed().map(({ program, steps }, index) => (
+          <li key={program.id}>
+            {index === programs.length - 1 ? (
+              <Card program={program} steps={steps} />
+            ) : (
+              <CardEdge program={program} steps={steps} />
+            )}
+          </li>
+        ))}
+      </ul>
+      <div className="start-actions">
+        <div className="actions">
+          {hasAnswers ? (
+            <>
+              <a className="button" href="#result">
+                {copy.start.mine}
+              </a>
+              <a className="button" data-kind="soft" href="#major">
+                {copy.common.edit}
+              </a>
+            </>
+          ) : (
+            <>
+              <a className="button" href="#major" onClick={onBegin}>
+                {copy.start.begin}
+              </a>
+              <button className="button" data-kind="soft" type="button" onClick={onSample}>
+                {copy.start.sample}
+              </button>
+            </>
+          )}
+        </div>
+        <p className="quiet">{copy.start.promise}</p>
+      </div>
+    </div>
   );
 }

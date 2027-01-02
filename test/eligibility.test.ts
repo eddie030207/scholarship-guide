@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { copy, fill } from '../src/lib/copy.ts';
 import { evaluate, viewSteps } from '../src/lib/eligibility.ts';
 import type { CourseData, Profile, ProgramData, Season, Status, TakenCourse } from '../src/lib/types.ts';
 
@@ -66,8 +67,14 @@ interface Answer {
   ruleStatus?: Status;
   conflict?: string;
   track?: string;
-  says?: RegExp;
+  /** 결과에 꼭 들어 있어야 하는 말이다. 문구는 바뀔 수 있으므로 화면과 같은 글에 값을 넣어 만든다. */
+  says?: string;
 }
+
+const { reasons, words } = copy;
+const enough = (total: number, recent: number) => fill(reasons.recent, { 전체: total, 최근: recent });
+const short = (total: number, recent: number, missing: number) =>
+  fill(reasons.recentMissing, { 전체: total, 최근: recent, '모자란 수': missing });
 
 const ANSWERS: Answer[] = [
   {
@@ -77,7 +84,7 @@ const ANSWERS: Answer[] = [
     status: 'pass',
     rule: 'recent-half',
     track: 'cloud',
-    says: /7과목 중 4과목/,
+    says: enough(7, 4),
   },
   {
     name: '고급형을 채워도 7과목 중 3과목만 2026년이면 미달이다',
@@ -90,7 +97,7 @@ const ANSWERS: Answer[] = [
     program: 'track-advanced',
     status: 'fail',
     rule: 'recent-half',
-    says: /7과목 중 3과목.*1과목 더 필요/,
+    says: short(7, 3, 1),
   },
   {
     name: '컴퓨터알고리즘이 없으면 이수 가이드가 그것을 요구하지 않는 피지컬 AI 트랙을 권한다',
@@ -116,7 +123,7 @@ const ANSWERS: Answer[] = [
     status: 'pass',
     rule: 'model',
     track: 'generative',
-    says: /캡스톤디자인/,
+    says: '캡스톤디자인',
   },
   {
     name: '중급형은 3과목 중 2과목이 2026년이면 충족이다',
@@ -124,7 +131,7 @@ const ANSWERS: Answer[] = [
     program: 'track-intermediate',
     status: 'pass',
     rule: 'recent-half',
-    says: /3과목 중 2과목/,
+    says: enough(3, 2),
   },
   {
     name: '중급형은 3과목 중 1과목만 2026년이면 미달이다',
@@ -134,7 +141,7 @@ const ANSWERS: Answer[] = [
     program: 'track-intermediate',
     status: 'fail',
     rule: 'recent-half',
-    says: /3과목 중 1과목/,
+    says: short(3, 1, 1),
   },
   {
     name: '과목을 더 들었으면 2026년 과목이 많은 쪽으로 골라서 계산한다',
@@ -151,7 +158,7 @@ const ANSWERS: Answer[] = [
     status: 'pass',
     rule: 'recent-half',
     track: 'cloud',
-    says: /3과목 중 2과목/,
+    says: enough(3, 2),
   },
   {
     name: '중급 과목을 3개 들어도 AI 스프린트 PBL이 없으면 미달이다',
@@ -159,7 +166,7 @@ const ANSWERS: Answer[] = [
     program: 'track-intermediate',
     status: 'fail',
     rule: 'model',
-    says: /AI 스프린트 PBL 필수.*1과목/,
+    says: fill(words.must, { 과목: 'AI 스프린트 PBL' }),
   },
   {
     name: '몰입형은 3과목으로 세지만 나머지가 모두 2025년이면 7과목 중 3과목이라 미달이다',
@@ -175,7 +182,7 @@ const ANSWERS: Answer[] = [
     program: 'track-advanced',
     status: 'fail',
     rule: 'recent-half',
-    says: /7과목 중 3과목.*몰입형은 3과목/,
+    says: `${short(7, 3, 1)} ${reasons.immersion}`,
   },
   {
     name: '몰입형에 2026년 과목이 하나 더 있으면 7과목 중 4과목이라 충족이다',
@@ -191,7 +198,7 @@ const ANSWERS: Answer[] = [
     program: 'track-advanced',
     status: 'pass',
     rule: 'recent-half',
-    says: /7과목 중 4과목/,
+    says: enough(7, 4),
   },
   {
     name: '컴퓨터공학 학생도 딥러닝 PBL 하나로 융합 AI 중급형을 충족한다',
@@ -247,7 +254,7 @@ const ANSWERS: Answer[] = [
     program: 'track-intermediate',
     status: 'fail',
     rule: 'same-level',
-    says: /고급형을 먼저/,
+    says: reasons.advancedFirst,
   },
   {
     name: '중급형을 이미 받았으면 초급형은 신청할 수 없다',
@@ -269,7 +276,7 @@ const ANSWERS: Answer[] = [
     program: 'track-advanced',
     status: 'pass',
     rule: 'already-applied',
-    says: /서류 보완만/,
+    says: reasons.applied,
   },
   {
     name: '휴학생은 국가 지침 때문에 확인 필요다',
@@ -292,7 +299,7 @@ const ANSWERS: Answer[] = [
     program: 'track-advanced',
     status: 'fail',
     rule: 'department-track',
-    says: /융합 AI.*고급형이 없습니다/,
+    says: fill(reasons.noTrack, { '트랙 목록': '융합 AI', 단계: words.advanced }),
   },
   {
     name: '그 밖의 학과는 AI활용지역사회문제해결로 초급형을 충족한다',
@@ -316,7 +323,7 @@ const ANSWERS: Answer[] = [
     program: 'track-basic',
     status: 'fail',
     rule: 'basic-year',
-    says: /2026학년도 이후에 들은 과목만 인정/,
+    says: reasons.basicYearMissing,
   },
   {
     name: '재수강했으면 나중에 들은 연도로 계산한다',
@@ -361,7 +368,7 @@ const ANSWERS: Answer[] = [
     status: 'fail',
     rule: 'model',
     track: 'generative',
-    says: /교과형 PBL로 1과목/,
+    says: words.pbl,
   },
   {
     name: '서로 다른 트랙의 과목은 합쳐서 세지 않는다',
@@ -369,7 +376,7 @@ const ANSWERS: Answer[] = [
     program: 'track-intermediate',
     status: 'fail',
     rule: 'model',
-    says: /1과목이 더 필요/,
+    says: fill(words.missing, { '과목 종류': words.intermediateSlot, 조건: '', '모자란 수': 1 }),
   },
   {
     name: '복수전공 학과로만 되는 트랙은 확인 필요다',
@@ -421,7 +428,7 @@ for (const answer of ANSWERS) {
     assert.equal(finding.status, answer.ruleStatus ?? answer.status, messages);
     if (answer.conflict) assert.equal(finding.conflictId, answer.conflict);
     if (answer.track) assert.equal(result.best?.trackId, answer.track);
-    if (answer.says) assert.match(finding.message, answer.says);
+    if (answer.says) assert.ok(finding.message.includes(answer.says), finding.message);
   });
 }
 
