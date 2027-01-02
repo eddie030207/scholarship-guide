@@ -70,7 +70,7 @@ node --env-file=.env.local scripts/evaluate-answers.mjs   # 실제 AI의 답을 
 - Next.js 16, React 19, TypeScript
 - 배포: Vercel 무료 요금제(화면은 정적 파일, 서버 함수는 질문 답변용 1개, 서울에서 실행)
 - 시험: Node.js 내장 시험 도구
-- 글꼴: [SUIT](https://sun.fo/suit/) (SIL Open Font License 1.1, 사용권은 `src/app/fonts/SUIT-LICENSE.txt`)
+- 글꼴: [Wanted Sans](https://github.com/wanteddev/wanted-sans)에서 자주 쓰는 글자만 남긴 것 (SIL Open Font License 1.1, 사용권은 `src/app/fonts/WantedSans-LICENSE.txt`)
 
 ## 출처
 

@@ -86,5 +86,6 @@
   {"q": "공모전 상 여러 번 받으면 점수 다 더해 줘요?", "expect": ["score-ai"]},
   {"q": "창업 수업 들은 것도 마일리지 점수 되나요?", "expect": ["score-track"]},
   {"q": "2월에 졸업하는데 언제 한 활동까지 인정돼요?", "expect": ["milestone-old-period", "milestone-period"]},
-  {"q": "클라우드 중급형은 컴퓨터알고리즘 꼭 들어야 해요?", "expect": ["conflict-cloud-required"]}
+  {"q": "클라우드 중급형은 컴퓨터알고리즘 꼭 들어야 해요?", "expect": ["conflict-cloud-required"]},
+  {"q": "활동계획서는 어디서 받아요?", "expect": ["form-file"]}
 ]
