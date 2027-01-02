@@ -33,7 +33,7 @@ function read(): Saved {
 function clean(saved: Saved): Saved {
   const known = new Set(courseData.courses.map((course) => course.id));
   const picks = Object.fromEntries(
-    Object.entries(saved.answers.picks).filter(([id, term]) => known.has(id) && term in PICK_TERMS),
+    Object.entries(saved.answers.picks).filter(([id, term]) => known.has(id) && (term === null || term in PICK_TERMS)),
   );
   return { ...saved, answers: { ...EMPTY_ANSWERS, ...saved.answers, picks } };
 }

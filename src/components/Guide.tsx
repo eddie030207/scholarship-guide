@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { SAMPLE_ANSWERS, SAMPLE_DAY, toProfile, type Answers } from '../lib/answers.ts';
+import { fillUnasked, hasUnasked, pickedCourses } from '../lib/courses.ts';
 import { courseData, programData } from '../lib/data.ts';
 import { evaluate } from '../lib/eligibility.ts';
 import { formatDay } from '../lib/format.ts';
@@ -47,6 +48,11 @@ export function Guide({ children }: { children: ReactNode }) {
     // 아직 열 수 없는 화면이면 주소도 보이는 화면에 맞춘다. 그러지 않으면 답하는 도중에 질문을 건너뛴다.
     else if (requested !== view) location.replace(`#${view}`);
   }, [sample, requested, view]);
+  useEffect(() => {
+    if (view === 'when' && hasUnasked(answers, courseData)) {
+      save({ answers: { ...answers, picks: fillUnasked(answers, courseData) } });
+    }
+  }, [view, answers]);
   useEffect(() => {
     if (shownView.current === view) return;
     shownView.current = view;
@@ -152,8 +158,13 @@ export function Guide({ children }: { children: ReactNode }) {
 }
 
 /** 답하지 않고 결과 주소로 바로 들어오면 첫 화면을, 질문 주소로 들어오면 먼저 답해야 하는 질문을 보여 준다. */
-function reachable(view: View, { department, grade }: Answers): View {
-  if (view === 'start' || view === 'ask' || (department && grade)) return view;
+function reachable(view: View, answers: Answers): View {
+  const { department, grade } = answers;
+  if (view === 'start' || view === 'ask') return view;
+  if (department && grade) {
+    if (view === 'when' && pickedCourses(answers, courseData).length === 0) return 'courses';
+    return view === 'result' && hasUnasked(answers, courseData) ? 'when' : view;
+  }
   if (view === 'result') return 'start';
   return view === 'major' || !department ? 'major' : 'year';
 }

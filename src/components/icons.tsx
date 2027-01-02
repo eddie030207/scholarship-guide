@@ -19,7 +19,6 @@ const PATHS = {
   back: 'm12 4.5-5.5 5.5 5.5 5.5',
   out: 'M8 4.5H4.5v11h11V12M11.5 3.5h5v5M16.5 3.5 9.5 10.5',
   calendar: 'M3.5 5.5h13v11h-13zM3.5 9.2h13M7 3.2v4M13 3.2v4',
-  search: 'M8.8 3.5a5.3 5.3 0 1 1 0 10.6 5.3 5.3 0 0 1 0-10.6ZM12.8 12.8l3.9 3.9',
 };
 
 export function Icon({ name }: { name: keyof typeof PATHS }) {

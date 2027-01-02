@@ -22,6 +22,8 @@ export function Panel({ lines, view, isReady, children }: Props) {
       </a>
       <nav aria-label="내 조건">
         {lines.map(({ question, title, value }, index) => {
+          // 들은 과목 줄에는 언제 들었는지도 함께 적혀 있다.
+          const isCurrent = view === question || (view === 'when' && question === 'courses');
           const content = (
             <>
               <small>{title}</small>
@@ -29,7 +31,7 @@ export function Panel({ lines, view, isReady, children }: Props) {
             </>
           );
           return value !== null || index === firstOpen ? (
-            <a key={question} href={`#${question}`} aria-current={view === question ? 'step' : undefined}>
+            <a key={question} href={`#${question}`} aria-current={isCurrent ? 'step' : undefined}>
               {content}
             </a>
           ) : (

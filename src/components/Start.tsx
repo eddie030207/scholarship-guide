@@ -17,7 +17,7 @@ export function Start({ today, hasAnswers, onBegin, onSample }: Props) {
   return (
     <>
       <h1>내가 받을 수 있는 부트캠프 장학금을 찾아 드립니다</h1>
-      <p className="lead">질문 4개에 답하면 자격과 서류, 마감을 근거 공지와 함께 보여 줍니다.</p>
+      <p className="lead">질문 5개에 답하면 자격과 서류, 마감을 근거 공지와 함께 보여 줍니다.</p>
       <section className="schedule" aria-labelledby="schedule-title">
         <h2 id="schedule-title">이번 주 일정</h2>
         {today ? <Schedule today={today} /> : <div className="calendar" />}

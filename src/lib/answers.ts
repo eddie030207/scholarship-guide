@@ -4,22 +4,26 @@ import type { CourseInfo, Department, Enrollment, Level, Profile, Term } from '.
 export type PickTerm = 'recent' | 'old' | 'summer' | 'winter';
 
 /** 50% 규칙은 2026학년도 전과 후만 가르므로, 기억하기 어려운 학기까지는 묻지 않는다. */
-export const PICK_TERMS: Record<PickTerm, { label: string; term: Term }> = {
-  recent: { label: '2026년', term: { year: 2026, season: 'fall' } },
-  old: { label: '2025년까지', term: { year: 2025, season: 'fall' } },
-  summer: { label: '2026 여름', term: { year: 2026, season: 'summer' } },
-  winter: { label: '이번 겨울', term: { year: 2026, season: 'winter' } },
+export const PICK_TERMS: Record<PickTerm, Term> = {
+  recent: { year: 2026, season: 'fall' },
+  old: { year: 2025, season: 'fall' },
+  summer: { year: 2026, season: 'summer' },
+  winter: { year: 2026, season: 'winter' },
 };
 
-export const pickTermsFor = (kind: CourseInfo['kind']): PickTerm[] =>
-  kind === 'immersion' ? ['summer', 'winter'] : ['recent', 'old'];
+/** 언제 들었는지 물을 때 누른 과목과 누르지 않은 과목을 각각 어느 시기로 볼지 정한다. */
+export const TERM_CHOICES: Record<CourseInfo['kind'], { on: PickTerm; off: PickTerm }> = {
+  regular: { on: 'recent', off: 'old' },
+  immersion: { on: 'winter', off: 'summer' },
+};
 
 export interface Answers {
   department: Department | null;
   secondMajor: Department | null;
   grade: number | null;
   enrollment: Enrollment;
-  picks: Record<string, PickTerm>;
+  /** 들은 과목과 들은 시기다. 언제 들었는지 아직 묻지 않았으면 null이다. */
+  picks: Record<string, PickTerm | null>;
   received: Level[];
   appliedThisTerm: Profile['appliedThisTerm'];
 }
@@ -61,6 +65,6 @@ export function toProfile(answers: Answers): Profile | null {
     ...rest,
     department,
     grade,
-    courses: Object.entries(picks).map(([courseId, pick]) => ({ courseId, ...PICK_TERMS[pick].term })),
+    courses: Object.entries(picks).flatMap(([courseId, pick]) => (pick ? [{ courseId, ...PICK_TERMS[pick] }] : [])),
   };
 }

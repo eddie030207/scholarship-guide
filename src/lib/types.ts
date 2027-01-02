@@ -72,7 +72,6 @@ export interface CourseInfo {
   id: string;
   name: string;
   kind: 'regular' | 'immersion';
-  aliases?: string[];
 }
 
 export interface CourseData {

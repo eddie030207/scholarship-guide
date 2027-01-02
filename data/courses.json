@@ -147,7 +147,7 @@
     { "id": "intro-ai", "name": "인공지능개론", "kind": "regular" },
     { "id": "ai-programming", "name": "AI프로그래밍", "kind": "regular" },
     { "id": "industrial-data-science", "name": "산업데이터과학", "kind": "regular" },
-    { "id": "ai-community", "name": "AI활용지역사회문제해결", "kind": "regular", "aliases": ["AI활용과지역사회문제해결"] },
+    { "id": "ai-community", "name": "AI활용지역사회문제해결", "kind": "regular" },
     { "id": "ai-sprint", "name": "AI 스프린트 PBL", "kind": "regular" },
     { "id": "computer-algorithm", "name": "컴퓨터알고리즘", "kind": "regular" },
     { "id": "computer-network", "name": "컴퓨터네트워크", "kind": "regular" },
@@ -187,7 +187,7 @@
     { "id": "xr-pbl", "name": "XR PBL", "kind": "immersion" },
     { "id": "security-pbl", "name": "AI융합보안 PBL", "kind": "immersion" },
     { "id": "industrial-pbl", "name": "산업 AI PBL", "kind": "immersion" },
-    { "id": "deep-learning-pbl", "name": "딥러닝 PBL", "kind": "immersion", "aliases": ["NVIDIA 딥러닝 PBL"] },
+    { "id": "deep-learning-pbl", "name": "딥러닝 PBL", "kind": "immersion" },
     { "id": "data-analysis-pbl", "name": "데이터분석 PBL", "kind": "immersion" }
   ]
 }

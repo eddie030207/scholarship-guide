@@ -1,12 +1,12 @@
 import { useId } from 'react';
 import type { Answers } from '../lib/answers.ts';
-import { countPicks } from '../lib/courses.ts';
+import { pickedCourses } from '../lib/courses.ts';
 import { courseData } from '../lib/data.ts';
 import { LEVEL_NAMES } from '../lib/eligibility.ts';
 import { ENROLLMENT_NAMES } from '../lib/summary.ts';
 import type { Department, Enrollment, Level } from '../lib/types.ts';
 import { QUESTIONS, type QuestionView } from '../lib/view.ts';
-import { CoursePicker } from './CoursePicker.tsx';
+import { CoursePicker, TermPicker, termQuestions } from './CoursePicker.tsx';
 import { Icon } from './icons.tsx';
 
 interface Props {
@@ -15,12 +15,12 @@ interface Props {
   onChange: (changes: Partial<Answers>) => void;
 }
 
-const COPY: Record<QuestionView, { title: string; help: string }> = {
+const COPY: Record<Exclude<QuestionView, 'when'>, { title: string; help: string }> = {
   major: { title: '어느 학과인가요?', help: '학과마다 신청할 수 있는 트랙이 다릅니다.' },
   year: { title: '몇 학년인가요?', help: '마일스톤 장학금은 4학년 재학생만 신청할 수 있습니다.' },
   courses: {
-    title: '들은 과목을 골라 주세요',
-    help: '언제 들었는지만 누르면 됩니다. F를 받았거나 수강을 취소한 과목은 빼 주세요.',
+    title: '들은 과목을 모두 눌러 주세요',
+    help: '고른 학과의 부트캠프 과목입니다. F를 받았거나 수강을 취소한 과목은 빼 주세요.',
   },
   history: {
     title: '이미 받거나 신청한 것이 있나요?',
@@ -39,6 +39,7 @@ const LEVELS = (Object.keys(LEVEL_NAMES) as Level[]).map((value) => ({ value, la
 /** 한 화면에서 한 가지만 묻는다. */
 export function Question({ view, answers, onChange }: Props) {
   const number = QUESTIONS.indexOf(view) + 1;
+  const { title, help } = view === 'when' ? termQuestions(answers)[0] : COPY[view];
   return (
     <form className="question" onSubmit={(event) => event.preventDefault()}>
       <div
@@ -53,8 +54,8 @@ export function Question({ view, answers, onChange }: Props) {
           <span key={question} data-done={index < number || undefined} />
         ))}
       </div>
-      <h1>{COPY[view].title}</h1>
-      <p className="lead">{COPY[view].help}</p>
+      <h1>{title}</h1>
+      <p className="lead">{help}</p>
       <Fields view={view} answers={answers} onChange={onChange} />
       <Move view={view} answers={answers} />
     </form>
@@ -108,9 +109,9 @@ function Fields({ view, answers, onChange }: Props) {
         </>
       );
     case 'courses':
-      return (
-        <CoursePicker answers={answers} onChange={(picks) => onChange({ picks })} />
-      );
+      return <CoursePicker answers={answers} onChange={(picks) => onChange({ picks })} />;
+    case 'when':
+      return <TermPicker answers={answers} onChange={(picks) => onChange({ picks })} />;
     case 'history':
       return (
         <>
@@ -154,15 +155,17 @@ function Fields({ view, answers, onChange }: Props) {
 
 /** 답하지 않으면 넘어갈 수 없는 질문은 단추에 그 까닭을 적는다. */
 function Move({ view, answers }: Pick<Props, 'view' | 'answers'>) {
-  const index = QUESTIONS.indexOf(view);
-  const next = QUESTIONS[index + 1] ?? 'result';
-  const count = countPicks(answers, courseData);
+  const count = pickedCourses(answers, courseData).length;
+  // 고른 과목이 없으면 언제 들었는지는 묻지 않는다.
+  const questions = QUESTIONS.filter((question) => question !== 'when' || count > 0);
+  const index = questions.indexOf(view);
+  const next = questions[index + 1] ?? 'result';
   const blocked =
     (view === 'major' && !answers.department && '학과를 골라 주세요') ||
     (view === 'year' && !answers.grade && '학년을 골라 주세요');
   return (
     <div className="move">
-      <a className="text-button" href={`#${QUESTIONS[index - 1] ?? 'start'}`}>
+      <a className="text-button" href={`#${questions[index - 1] ?? 'start'}`}>
         <Icon name="back" />
         이전
       </a>
@@ -172,17 +175,25 @@ function Move({ view, answers }: Pick<Props, 'view' | 'answers'>) {
         </button>
       ) : (
         <a className="button" href={`#${next}`}>
-          {view === 'history'
-            ? '결과 보기'
-            : view === 'courses'
-              ? count > 0
-                ? `${count}과목 넣고 다음`
-                : '들은 과목 없이 다음'
-              : '다음'}
+          {nextLabel(view, answers)}
         </a>
       )}
     </div>
   );
+}
+
+function nextLabel(view: QuestionView, answers: Answers): string {
+  const picked = pickedCourses(answers, courseData);
+  switch (view) {
+    case 'courses':
+      return picked.length > 0 ? `${picked.length}과목 넣고 다음` : '들은 과목 없이 다음';
+    case 'when':
+      return picked.every(({ id }) => answers.picks[id] === 'old') ? '2026년 과목 없이 다음' : '다음';
+    case 'history':
+      return '결과 보기';
+    default:
+      return '다음';
+  }
 }
 
 interface ChoiceProps<T> {

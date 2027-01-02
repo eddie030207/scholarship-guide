@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { EMPTY_ANSWERS, SAMPLE_ANSWERS, toProfile, type Answers } from '../src/lib/answers.ts';
 import { toCalendar } from '../src/lib/calendar.ts';
 import { evaluate } from '../src/lib/eligibility.ts';
-import { countPicks } from '../src/lib/courses.ts';
+import { fillUnasked, hasUnasked, pickedCourses } from '../src/lib/courses.ts';
 import { formatDay, formatPeriod } from '../src/lib/format.ts';
 import { askIfApplied, closest, recommend } from '../src/lib/recommend.ts';
 import type { CourseData, ProgramData } from '../src/lib/types.ts';
@@ -27,12 +27,30 @@ const INTERMEDIATE_PICKS: Answers['picks'] = {
 };
 
 test('학과를 바꾸면 그 학과에서 쓸 수 없는 과목은 세지 않는다', () => {
-  assert.equal(countPicks(SAMPLE_ANSWERS, courses), 7);
+  assert.equal(pickedCourses(SAMPLE_ANSWERS, courses).length, 7);
   const moved: Answers = { ...SAMPLE_ANSWERS, department: 'other' };
   // 융합 AI 트랙에도 있는 한 과목만 남는다.
-  assert.equal(countPicks(moved, courses), 1);
+  assert.equal(pickedCourses(moved, courses).length, 1);
   // 복수전공으로 다시 쓸 수 있게 되면 그대로 살아난다.
-  assert.equal(countPicks({ ...moved, secondMajor: 'cse' }, courses), 7);
+  assert.equal(pickedCourses({ ...moved, secondMajor: 'cse' }, courses).length, 7);
+});
+
+test('언제 들었는지 묻는 화면을 보여 준 뒤에는 누르지 않은 과목도 답한 것으로 본다', () => {
+  const answers: Answers = { ...SAMPLE_ANSWERS, picks: { 'intro-ai': null, 'ai-sprint': 'recent', 'cloud-pbl': null } };
+  assert.equal(hasUnasked(answers, courses), true);
+  const picks = fillUnasked(answers, courses);
+  assert.deepEqual(picks, { 'intro-ai': 'old', 'ai-sprint': 'recent', 'cloud-pbl': 'summer' });
+  assert.equal(hasUnasked({ ...answers, picks }, courses), false);
+});
+
+test('지금 학과에서 보이지 않는 과목은 묻지 않았으므로 답한 것으로 보지 않는다', () => {
+  const answers: Answers = { ...SAMPLE_ANSWERS, department: 'other', picks: { 'intro-ai': null, 'ai-sprint': null } };
+  const picks = fillUnasked(answers, courses);
+  assert.deepEqual(picks, { 'intro-ai': null, 'ai-sprint': 'old' });
+  assert.equal(hasUnasked({ ...answers, picks }, courses), false);
+  assert.equal(hasUnasked({ ...answers, picks, department: 'cse' }, courses), true);
+  // 언제 들었는지 모르는 과목은 계산에 넣지 않는다.
+  assert.deepEqual(toProfile({ ...answers, picks })?.courses, [{ courseId: 'ai-sprint', year: 2025, season: 'fall' }]);
 });
 
 test('학과나 학년을 고르지 않으면 계산하지 않는다', () => {
