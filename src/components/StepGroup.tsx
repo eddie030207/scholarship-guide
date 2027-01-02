@@ -81,17 +81,17 @@ function Task({ document, isDone, onToggle }: { document: DocumentItem; isDone: 
         <span>
           <strong>{document.name}</strong>
           <small>{document.how}</small>
+          {document.url && (
+            <a href={document.url} target="_blank" rel="noreferrer">
+              {document.urlName}
+              <Icon name="out" />
+            </a>
+          )}
         </span>
         <span className="box">
           <Icon name="check" />
         </span>
       </label>
-      {document.url && (
-        <a href={document.url} target="_blank" rel="noreferrer">
-          {document.urlName}
-          <Icon name="out" />
-        </a>
-      )}
     </li>
   );
 }
