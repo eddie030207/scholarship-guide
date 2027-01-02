@@ -985,6 +985,40 @@ h2 + .quiet {
   text-decoration: underline;
 }
 
+/* 더 들으면 되는 과목 */
+.needed {
+  margin-top: 28px;
+}
+
+.needed h2 {
+  white-space: pre-line;
+}
+
+.needed ul {
+  border: 1px solid #dbe2ec;
+  border-radius: 18px;
+  margin-top: 12px;
+}
+
+.needed li {
+  padding: 15px 18px;
+}
+
+.needed li + li {
+  border-top: 1px solid #dbe2ec;
+}
+
+.needed strong,
+.needed small {
+  display: block;
+}
+
+.needed small {
+  color: var(--soft);
+  font-size: 14.5px;
+  margin-top: 2px;
+}
+
 .evidence {
   margin-top: 6px;
 }

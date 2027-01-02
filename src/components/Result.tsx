@@ -3,10 +3,10 @@ import { SAMPLE_DAY } from '../lib/answers.ts';
 import { toCalendar } from '../lib/calendar.ts';
 import { copy, fill } from '../lib/copy.ts';
 import { courseName, documentOf, evidenceOf, programData, programOf } from '../lib/data.ts';
-import { describeMissing, LEVEL_NAMES } from '../lib/eligibility.ts';
+import { LEVEL_NAMES } from '../lib/eligibility.ts';
 import { formatDay, formatPeriod } from '../lib/format.ts';
 import { askIfApplied, closest, dueOf, hasApplied, type Recommendation } from '../lib/recommend.ts';
-import type { Profile, Program, ProgramResult } from '../lib/types.ts';
+import type { Missing, Profile, Program, ProgramResult } from '../lib/types.ts';
 import { Card } from './Card.tsx';
 import { Icon } from './icons.tsx';
 import { Contact, FindingList, ProgramRow } from './ProgramRow.tsx';
@@ -222,14 +222,42 @@ function Nothing({ outcome: { profile, results, today } }: Pick<Props, 'outcome'
     <>
       <h1>{copy.result.nothing}</h1>
       {near && (
-        <p className="lead">
-          {fill(copy.result.near, {
-            장학금: programOf(near.programId).shortName,
-            '모자란 과목': near.best!.missing.map((item) => describeMissing(item, courseName)).join(', '),
-          })}
-        </p>
+        <>
+          <p className="lead">{fill(copy.result.near, { 장학금: programOf(near.programId).shortName })}</p>
+          <Needed missing={near.best!.missing} />
+        </>
       )}
     </>
+  );
+}
+
+/** 무엇을 더 들으면 되는지 과목 이름으로 알려 준다. */
+function Needed({ missing }: { missing: Missing[] }) {
+  return (
+    <section className="needed">
+      <h2>{fill(copy.needed.title, { '모자란 수': missing.reduce((total, { count }) => total + count, 0) })}</h2>
+      <ul>
+        {missing.map(({ slot, count, must, needsPbl, options }) => {
+          // 꼭 들어야 하는 과목만으로 자리가 차면 다른 과목은 고를 수 없다.
+          const isFixed = must.length >= count;
+          const names = (isFixed ? must : options).map(courseName);
+          return (
+            <li key={slot}>
+              <strong>
+                {names.length > count
+                  ? fill(copy.needed.pick, { '과목 목록': names.join(', '), '모자란 수': count })
+                  : names.join(', ')}
+              </strong>
+              {must.length > 0 && !isFixed && (
+                <small>{fill(copy.needed.must, { '과목 목록': must.map(courseName).join(', ') })}</small>
+              )}
+              {needsPbl && <small>{copy.needed.pbl}</small>}
+              {slot.endsWith('Immersion') && <small>{copy.needed.immersion}</small>}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
