@@ -104,7 +104,7 @@ test('고르는 AI가 실패해도 낱말로 찾은 문단으로 답한다', asy
   assert.equal(result.kind, 'answer');
 });
 
-test('AI가 답이 없다고 하면 담당 팀을 안내한다', async () => {
+test('AI가 답이 없다고 하면 관련 부서를 안내한다', async () => {
   const write: Chat = async () => '생각해 보겠습니다. { "answerable": false }';
   assert.equal((await ask('마일스톤 순위를 볼 수 있나요?', { pick: noPick, write })).kind, 'none');
   assert.equal((await ask('오늘 학식 메뉴 뭐야', { pick: noPick, write })).kind, 'none');
