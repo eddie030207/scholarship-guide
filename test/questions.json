@@ -89,5 +89,7 @@
   {"q": "클라우드 중급형은 컴퓨터알고리즘 꼭 들어야 해요?", "expect": ["conflict-cloud-required"]},
   {"q": "활동계획서는 어디서 받아요?", "expect": ["form-file"]},
   {"q": "마일스톤은 4학년만 대상인가요?", "expect": ["milestone-target"]},
-  {"q": "1,000점을 다 채워야 장학금을 받나요?", "expect": ["milestone-cutoff"]}
+  {"q": "1,000점을 다 채워야 장학금을 받나요?", "expect": ["milestone-cutoff"]},
+  {"q": "컴퓨터공학전공이랑 인공지능전공은 기준이 달라요?", "expect": ["track-majors"]},
+  {"q": "디자인테크놀로지전공인데 신청할 수 있어요?", "expect": ["conflict-design-major"]}
 ]

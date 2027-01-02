@@ -3,6 +3,7 @@
 import { copy, fill } from './copy.ts';
 import type {
   CourseData,
+  Department,
   Finding,
   GuideOnlyCourse,
   Level,
@@ -44,10 +45,18 @@ export const SLOT_NAMES: Record<Slot, string> = {
   advancedImmersion: words.advancedImmersionSlot,
 };
 
-interface Candidate {
+/** 트랙을 신청할 수 있다고 보는 까닭이다. 뒤로 갈수록 불확실하다. */
+const BASES = ['own', 'unclear', 'secondMajor'] as const;
+
+interface OpenTrack {
   track: Track;
+  basis: (typeof BASES)[number];
+  /** 대상인지가 안내마다 다르면 그 충돌의 번호다. */
+  conflictId?: string;
+}
+
+interface Candidate extends OpenTrack {
   model: Model;
-  viaSecondMajor: boolean;
   /** 확실한 과목만 썼으면 0이고, 겨울 과목이나 인정이 불확실한 과목을 쓸수록 커진다. */
   tier: number;
   /** 조건을 채우려면 더 들어야 하는 과목 수다. */
@@ -127,6 +136,18 @@ function noTrackFinding(level: Level, profile: Profile, courses: CourseData): Fi
   };
 }
 
+function trackFinding({ track, basis, conflictId }: OpenTrack): Finding {
+  const name = { 트랙: track.name };
+  switch (basis) {
+    case 'own':
+      return { ruleId: 'department-track', status: 'pass', message: fill(reasons.track, name) };
+    case 'unclear':
+      return { ruleId: 'department-track', status: 'check', message: fill(reasons.unclearTrack, name), conflictId };
+    case 'secondMajor':
+      return { ruleId: 'second-major', status: 'check', message: fill(reasons.secondMajor, name) };
+  }
+}
+
 /** 트랙, 이수모델, 수강 연도처럼 들은 과목으로 정해지는 조건을 판정한다. */
 function courseFindings(
   level: Level,
@@ -136,19 +157,7 @@ function courseFindings(
 ): Finding[] {
   const nameOf = (id: string) => courses.courses.find((course) => course.id === id)!.name;
   const { path, model, track } = best;
-  const findings: Finding[] = [
-    best.viaSecondMajor
-      ? {
-          ruleId: 'second-major',
-          status: 'check',
-          message: fill(reasons.secondMajor, { 트랙: track.name }),
-        }
-      : {
-          ruleId: 'department-track',
-          status: 'pass',
-          message: fill(reasons.track, { 트랙: track.name }),
-        },
-  ];
+  const findings: Finding[] = [trackFinding(best)];
 
   const target = { 단계: LEVEL_NAMES[level], 이수모델: model.name };
   if (!best.complete) {
@@ -343,17 +352,17 @@ function findCandidates(
   ];
 
   const candidates: Candidate[] = [];
-  for (const { track, viaSecondMajor } of tracksFor(profile, courses)) {
+  for (const open of tracksFor(profile, courses)) {
     for (const model of courses.models[level]) {
       let chosen: Candidate | null = null;
       for (const [tier, { taken, allowUnclear }] of tiers.entries()) {
-        const candidate = tryModel(track, model, taken, allowUnclear, courses, programs);
+        const candidate = tryModel(open.track, model, taken, allowUnclear, courses, programs);
         if (!candidate) continue;
         if (candidate.gap === 0) {
-          chosen = { ...candidate, viaSecondMajor, tier };
+          chosen = { ...candidate, ...open, tier };
           break;
         }
-        if (tier === 0) chosen = { ...candidate, viaSecondMajor, tier };
+        if (tier === 0) chosen = { ...candidate, ...open, tier };
       }
       if (chosen) candidates.push(chosen);
     }
@@ -361,7 +370,7 @@ function findCandidates(
   return candidates.sort(
     (a, b) =>
       a.gap - b.gap ||
-      Number(a.viaSecondMajor) - Number(b.viaSecondMajor) ||
+      BASES.indexOf(a.basis) - BASES.indexOf(b.basis) ||
       a.guideOnly.length - b.guideOnly.length ||
       a.tier - b.tier ||
       b.matched - a.matched,
@@ -376,7 +385,7 @@ function tryModel(
   allowUnclear: boolean,
   courses: CourseData,
   programs: ProgramData,
-): Omit<Candidate, 'viaSecondMajor' | 'tier'> | null {
+): Omit<Candidate, 'basis' | 'tier'> | null {
   const unclear = courses.unclear.filter((item) => item.trackIds.includes(track.id));
   const slots = (Object.entries(model.needs) as [Slot, number][]).map(([slot, need]) => {
     const extra = allowUnclear
@@ -511,16 +520,20 @@ export function describeMissing(missing: Missing, nameOf: (id: string) => string
   });
 }
 
-function tracksFor(profile: Profile, courses: CourseData): { track: Track; viaSecondMajor: boolean }[] {
-  const { department, secondMajor } = profile;
-  const own = courses.tracks.filter((track) => track.departments.includes(department));
-  const extra = courses.tracks.filter(
-    (track) => secondMajor && track.departments.includes(secondMajor) && !own.includes(track),
-  );
-  return [
-    ...own.map((track) => ({ track, viaSecondMajor: false })),
-    ...extra.map((track) => ({ track, viaSecondMajor: true })),
-  ];
+/** 신청할 수 있는 트랙을 확실한 것부터 늘어놓는다. */
+export function tracksFor(
+  { department, secondMajor }: { department: Department | null; secondMajor: Department | null },
+  { tracks, unclearDepartments }: CourseData,
+): OpenTrack[] {
+  const open = tracks.flatMap((track): OpenTrack[] => {
+    if (department && track.departments.includes(department)) return [{ track, basis: 'own' }];
+    const unclear = unclearDepartments.find(
+      (item) => item.department === department && item.trackIds.includes(track.id),
+    );
+    if (unclear) return [{ track, basis: 'unclear', conflictId: unclear.conflictId }];
+    return secondMajor && track.departments.includes(secondMajor) ? [{ track, basis: 'secondMajor' }] : [];
+  });
+  return open.sort((a, b) => BASES.indexOf(a.basis) - BASES.indexOf(b.basis));
 }
 
 /** 같은 과목을 다시 들었으면 가장 나중에 들은 기록만 남긴다. */

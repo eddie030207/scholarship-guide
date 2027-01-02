@@ -1,5 +1,5 @@
 /** 트랙을 신청할 수 있는 단위로만 나눈 학과 구분이다. */
-export type Department = 'cse' | 'ie' | 'other';
+export type Department = 'cse' | 'design' | 'ie' | 'other';
 export type Level = 'basic' | 'intermediate' | 'advanced';
 export type Season = 'spring' | 'summer' | 'fall' | 'winter';
 export type Enrollment = 'enrolled' | 'leave' | 'deferred' | 'graduated';
@@ -52,6 +52,13 @@ export interface Model {
   needsPbl?: boolean;
 }
 
+/** 안내마다 대상인지가 달라서 충족으로 단정하지 않는 전공이다. */
+export interface UnclearDepartment {
+  department: Department;
+  trackIds: string[];
+  conflictId: string;
+}
+
 /** 안내마다 인정 범위가 달라서 충족으로 단정하지 않는 과목이다. */
 export interface UnclearCourse {
   courseId: string;
@@ -79,6 +86,7 @@ export interface CourseData {
   sourceId: string;
   departments: { id: Department; name: string }[];
   tracks: Track[];
+  unclearDepartments: UnclearDepartment[];
   unclear: UnclearCourse[];
   guideOnly: GuideOnlyCourse[];
   models: Record<Level, Model[]>;
@@ -117,7 +125,8 @@ export interface Rule {
 export interface Conflict {
   id: string;
   title: string;
-  sides: { sourceId: string; says: string }[];
+  /** quote는 원문이 그대로인지 확인할 때 쓰는 문장이다. */
+  sides: { sourceId: string; says: string; quote?: string }[];
   advice: string;
 }
 

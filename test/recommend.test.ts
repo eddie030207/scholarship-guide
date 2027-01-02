@@ -33,6 +33,8 @@ test('학과를 바꾸면 그 학과에서 쓸 수 없는 과목은 세지 않�
   assert.equal(pickedCourses(moved, courses).length, 1);
   // 복수전공으로 다시 쓸 수 있게 되면 그대로 살아난다.
   assert.equal(pickedCourses({ ...moved, secondMajor: 'cse' }, courses).length, 7);
+  // 대상인지가 안내마다 다른 전공도 그 트랙의 과목을 고를 수 있어야 한다.
+  assert.equal(pickedCourses({ ...moved, department: 'design' }, courses).length, 7);
 });
 
 test('언제 들었는지 묻는 화면을 보여 준 뒤에는 누르지 않은 과목도 답한 것으로 본다', () => {

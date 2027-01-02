@@ -33,6 +33,7 @@ const SLOTS: Record<string, string[]> = {
   'why.contact': ['담당', '전화번호', '메일'],
   'reasons.track': ['트랙'],
   'reasons.noTrack': ['트랙 목록', '단계'],
+  'reasons.unclearTrack': ['트랙'],
   'reasons.secondMajor': ['트랙'],
   'reasons.model': ['단계', '이수모델', '과목 목록'],
   'reasons.modelMissing': ['단계', '이수모델', '모자란 과목'],

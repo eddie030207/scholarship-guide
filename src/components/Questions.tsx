@@ -16,6 +16,8 @@ interface Props {
 }
 
 const DEPARTMENTS = courseData.departments.map(({ id, name }) => ({ value: id, label: name }));
+/** 복수전공은 전공까지 나누어 물어도 모두 확인 필요로 나오므로 한 번만 묻는다. */
+const SECOND_MAJORS = DEPARTMENTS.filter(({ value }) => value !== 'other' && value !== 'design');
 const GRADES = [1, 2, 3, 4].map((grade) => ({
   value: grade,
   label: grade === 4 ? copy.year.lastGrade : fill(copy.year.grade, { 학년: grade }),
@@ -112,7 +114,7 @@ function Fields({ view, answers, onChange }: Props) {
               legend={copy.major.second}
               options={[
                 { value: null as Department | null, label: copy.major.noSecond },
-                ...DEPARTMENTS.filter(({ value }) => value !== 'other' && value !== department),
+                ...SECOND_MAJORS.filter(({ value }) => value !== department),
               ]}
               value={secondMajor}
               onChange={(value) => onChange({ secondMajor: value })}

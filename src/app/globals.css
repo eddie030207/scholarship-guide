@@ -482,17 +482,6 @@ main {
   margin: 28px 0 32px;
 }
 
-/* 짧은 화면에서는 간격을 줄여, 시작 버튼이 아래로 밀리지 않게 한다. */
-@media (max-width: 959px) and (max-height: 740px) {
-  .view:has(.start) {
-    padding-top: 8px;
-  }
-
-  .stack {
-    margin: 18px 0 20px;
-  }
-}
-
 .stack li:not(:last-child) {
   margin-bottom: -34px;
 }
@@ -512,14 +501,70 @@ main {
     0 26px 40px -24px rgb(18 58 140 / 0.6);
 }
 
-.start-actions {
-  margin-top: auto;
-}
-
 .start-actions .quiet {
   font-size: 14px;
   margin-top: 14px;
   text-align: center;
+}
+
+/* 휴대폰에서는 카드가 길어도 시작 버튼이 항상 보이게 아래에 붙여 둔다. */
+@media (max-width: 959px) {
+  .stack {
+    margin-bottom: 0;
+  }
+
+  .start-actions {
+    display: contents;
+  }
+
+  .start-actions .actions {
+    background: linear-gradient(rgb(255 255 255 / 0), #fff 28%);
+    bottom: 0;
+    margin-top: auto;
+    padding: 32px 0 14px;
+    position: sticky;
+  }
+
+  .start-actions .quiet {
+    margin-top: 0;
+  }
+}
+
+/* 짧은 화면에서는 간격을 줄여, 카드와 시작 버튼이 한 화면에 들어오게 한다. */
+@media (max-width: 959px) and (max-height: 770px) {
+  .view:has(.start) {
+    padding-top: 0;
+  }
+
+  .audience {
+    margin-top: 6px;
+  }
+
+  .stack {
+    margin-top: 14px;
+  }
+
+  .stack .card {
+    padding-bottom: 16px;
+    padding-top: 14px;
+  }
+
+  .stack .card-edge {
+    padding-bottom: 43px;
+    padding-top: 9px;
+  }
+
+  .stack .amount {
+    margin: 8px 0 14px;
+  }
+
+  .stack[data-waiting] .card:not(.card-edge) {
+    min-height: 241px;
+  }
+
+  .start-actions .actions {
+    padding-top: 20px;
+  }
 }
 
 /* 질문 */

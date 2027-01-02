@@ -52,6 +52,13 @@
       "check": "manual"
     },
     {
+      "id": "track-page",
+      "kind": "document",
+      "title": "AI융합교육원 부트캠프 운영트랙 안내",
+      "url": "https://swedu.pusan.ac.kr/swedu/16180/subview.do",
+      "check": "html"
+    },
+    {
       "id": "system-summer-post",
       "kind": "system",
       "title": "AI역량지원시스템 여름계절학기 「NVIDIA 딥러닝 PBL」 모집 글",

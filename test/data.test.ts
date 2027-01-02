@@ -65,6 +65,7 @@ test('충돌과 서류 번호가 모두 실제로 있다', () => {
     ...collect(programs, 'conflictId'),
     ...collect(programs, 'conflictIds').flat(),
     ...courses.unclear.map((item) => item.conflictId),
+    ...courses.unclearDepartments.map((item) => item.conflictId),
   ];
   for (const id of used) assert.ok(conflictIds.has(id as string), String(id));
   for (const id of collect(programs, 'documentIds').flat()) assert.ok(documentIds.has(id as string), String(id));
