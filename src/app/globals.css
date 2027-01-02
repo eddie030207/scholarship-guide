@@ -1080,6 +1080,7 @@ blockquote {
   color: var(--soft);
   font-size: 15px;
   margin-top: 16px;
+  white-space: pre-line;
 }
 
 .row-body .contact {
