@@ -96,8 +96,12 @@ test('신청이 끝난 뒤에도 조건이 되는 장학금과 낼 서류를 끝
   }
   // 아직 신청할 수 있는 초급형이 있으면 그것을 먼저 알린다.
   assert.equal(plan(SECOND_YEAR, '2027-01-10').recommendation!.ended, false);
-  // 조건이 안 되는 장학금은 끝난 뒤에도 보여 주지 않는다.
-  assert.equal(plan({ grade: 3, picks: {} }, '2027-01-20').recommendation, null);
+  // 과목이 모자라면 끝난 장학금이 아니라 가장 가까운 단계를 알린다.
+  for (const grade of [3, 4]) {
+    const { recommendation, results } = plan({ grade, picks: {} }, '2027-01-20');
+    assert.equal(recommendation, null, `${grade}학년`);
+    assert.equal(closest(results)!.programId, 'track-intermediate', `${grade}학년`);
+  }
 });
 
 test('신청이 끝난 뒤 서류 보완이 끝날 때까지는 이미 신청했는지 묻는다', () => {

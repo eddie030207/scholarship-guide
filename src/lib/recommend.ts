@@ -51,8 +51,11 @@ export function recommend(
   const ended = open.length === 0;
   // 이미 신청한 학생에게는 지난 신청을 다시 보여 주지 않는다.
   if (ended && profile.appliedThisTerm) return null;
+  // 마일스톤은 이수 예정자로 확인될 때만 끝난 것으로 보여 준다. 과목이 모자란 학생에게는 더 들을 과목을 알려야 한다.
   const available = ended
-    ? suitable.map((item) => ({ ...item, steps: item.program.steps.map((step) => plan(step, today)) }))
+    ? suitable
+        .filter(({ program, status }) => program.level !== null || status === 'pass')
+        .map((item) => ({ ...item, steps: item.program.steps.map((step) => plan(step, today)) }))
     : open;
   const rank = ({ program, status }: (typeof available)[number]) =>
     hasApplied(program, profile) ? 0 : (program.level === 'basic' ? 3 : 1) + (status === 'pass' ? 0 : 1);
