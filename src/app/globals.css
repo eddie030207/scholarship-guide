@@ -477,6 +477,11 @@ main {
   margin-bottom: -34px;
 }
 
+/* 날짜는 브라우저에서 채우므로, 그 전에도 카드 크기가 같게 자리를 비워 둔다. */
+.stack[data-waiting] .card:not(.card-edge) {
+  min-height: 273px;
+}
+
 .stack li + li .card {
   box-shadow: 0 -6px 16px rgb(12 28 66 / 0.16);
 }

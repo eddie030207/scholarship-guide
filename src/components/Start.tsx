@@ -13,7 +13,7 @@ interface Props {
 
 /** 첫 화면이다. 이번 학기 장학금을 카드로 겹쳐 보여 준다. */
 export function Start({ today, hasAnswers, onBegin, onSample }: Props) {
-  const programs = today ? termPrograms(programData, today) : [];
+  const programs = termPrograms(programData, today);
   const hasEnded = today !== null && programs.every(({ steps }) => steps.length === 0);
   return (
     <div className="start">
@@ -22,7 +22,7 @@ export function Start({ today, hasAnswers, onBegin, onSample }: Props) {
         <p className="lead">{hasEnded ? copy.start.ended : copy.start.lead}</p>
       </div>
       {/* 금액이 가장 큰 첫 장학금을 맨 앞에 놓는다. */}
-      <ul className="stack">
+      <ul className="stack" data-waiting={today ? undefined : ''}>
         {programs.toReversed().map(({ program, steps }, index) => (
           <li key={program.id}>
             {index === programs.length - 1 ? (

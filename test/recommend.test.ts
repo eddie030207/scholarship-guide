@@ -191,7 +191,7 @@ test('날짜를 요일까지 맞게 쓴다', () => {
 });
 
 test('첫 화면의 카드는 일정이 남은 장학금만 보여 주고, 지난 단계는 끝난 것으로 둔다', () => {
-  const cards = (today: string) =>
+  const cards = (today: string | null) =>
     termPrograms(programs, today).map(
       ({ program, steps }) => `${program.id} ${steps.map((step) => Math.max(step.daysLeft, -1)).join(',')}`,
     );
@@ -202,6 +202,8 @@ test('첫 화면의 카드는 일정이 남은 장학금만 보여 주고, 지�
   assert.deepEqual(cards('2027-01-12'), ['track-basic 5']);
   // 모두 끝나면 날짜 없이 이름과 금액만 보여 준다.
   assert.deepEqual(cards('2027-01-20'), ['track-advanced ', 'track-intermediate ', 'track-basic ']);
+  // 미리 만들어 둔 화면에는 오늘 날짜가 없다.
+  assert.deepEqual(cards(null), cards('2027-01-20'));
 });
 
 test('달력 파일은 종일 일정이고 한 줄이 75바이트를 넘지 않는다', () => {

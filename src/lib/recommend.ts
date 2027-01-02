@@ -118,10 +118,10 @@ function plan(step: Step, today: string): PlannedStep {
   };
 }
 
-/** 조건을 고르기 전에 보여 주는, 일정이 남은 장학금이다. 모두 끝났으면 일정 없이 이름과 금액만 남긴다. */
-export function termPrograms(programs: ProgramData, today: string): { program: Program; steps: PlannedStep[] }[] {
-  const open = programs.programs.filter((program) => program.steps.some((step) => today <= lastDay(step)));
-  return open.length > 0
+/** 조건을 고르기 전에 보여 주는, 일정이 남은 장학금이다. 모두 끝났거나 아직 오늘 날짜를 모르면 이름과 금액만 남긴다. */
+export function termPrograms(programs: ProgramData, today: string | null): { program: Program; steps: PlannedStep[] }[] {
+  const open = today ? programs.programs.filter((program) => program.steps.some((step) => today <= lastDay(step))) : [];
+  return today && open.length > 0
     ? open.map((program) => ({ program, steps: program.steps.map((step) => plan(step, today)) }))
     : programs.programs.filter(({ level }) => level !== null).map((program) => ({ program, steps: [] }));
 }
