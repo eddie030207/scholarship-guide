@@ -19,6 +19,7 @@ export function Start({ today, hasAnswers, onBegin, onSample }: Props) {
     <div className="start">
       <div>
         <h1>{copy.start.title}</h1>
+        <p className="audience">{copy.start.audience}</p>
         <p className="lead">{hasEnded ? copy.start.ended : copy.start.lead}</p>
       </div>
       {/* 금액이 가장 큰 첫 장학금을 맨 앞에 놓는다. */}
