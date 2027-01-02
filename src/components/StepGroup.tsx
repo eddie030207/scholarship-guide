@@ -30,18 +30,20 @@ const ICONS: Record<string, IconName> = {
 export function StepGroup({ step, today, done, onToggle, children }: Props) {
   const documents = step.documentIds.map(documentOf);
   const startsOn = startOf(step, today);
+  const due = dueOf(step, today);
+  const isPast = today > due;
   return (
     <section className="group">
       <h3>
         {startsOn
           ? fill(copy.todo.later, { 날짜: formatDay(startsOn), 단계: step.name })
-          : fill(copy.todo.now, { 단계: step.name })}
+          : fill(isPast ? copy.todo.past : copy.todo.now, { 단계: step.name })}
       </h3>
       <p className="quiet">
         <Fill
-          text={copy.todo.where}
+          text={isPast ? copy.todo.place : copy.todo.where}
           values={{
-            날짜: formatDay(dueOf(step, today)),
+            날짜: formatDay(due),
             장소: step.places.map((place, index) => (
               <span key={place.url}>
                 {index > 0 && copy.todo.or}

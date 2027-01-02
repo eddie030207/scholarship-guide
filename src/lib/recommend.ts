@@ -19,6 +19,8 @@ export interface Recommendation {
   steps: PlannedStep[];
   /** 한 학기에 한 번만 신청할 수 있어서 함께 따져 봐야 하는 다른 장학금이다. */
   alsoConsider: string[];
+  /** 신청은 끝났고, 다음 신청을 준비할 수 있게 지난 일정과 서류를 보여 주는 것이면 true다. */
+  ended: boolean;
 }
 
 /** 과목을 더 듣거나 빠뜨린 과목을 넣으면 풀리는 까닭이다. 다른 까닭은 이번 학기에 풀리지 않는다. */
@@ -30,6 +32,7 @@ const isBlocked = ({ findings }: ProgramResult) =>
 /**
  * 이미 신청한 장학금이 있으면 과목이 모자라 보여도 그 남은 일정을 먼저 알린다.
  * 없으면 장학금을 초급형보다 먼저 권한다. 초급형은 돈이 나오지 않고 마감도 늦기 때문이다.
+ * 신청할 수 있는 것이 모두 끝났으면, 조건이 되는 장학금을 끝난 것으로 표시해 돌려준다.
  */
 export function recommend(
   results: ProgramResult[],
@@ -37,14 +40,20 @@ export function recommend(
   profile: Profile,
   today: string,
 ): Recommendation | null {
-  const available = programs.programs.flatMap((program) => {
-    const result = results.find((item) => item.programId === program.id)!;
-    const steps = remainingSteps(program, profile, today);
-    const isOpen =
+  const suitable = programs.programs.flatMap((program) => {
+    const { status } = results.find((item) => item.programId === program.id)!;
+    const isSuitable =
       hasApplied(program, profile) ||
-      (result.status !== 'fail' && !(program.level === 'basic' && profile.appliedThisTerm));
-    return isOpen && steps.length > 0 ? [{ program, status: result.status, steps }] : [];
+      (status !== 'fail' && !(program.level === 'basic' && profile.appliedThisTerm));
+    return isSuitable ? [{ program, status, steps: remainingSteps(program, profile, today) }] : [];
   });
+  const open = suitable.filter(({ steps }) => steps.length > 0);
+  const ended = open.length === 0;
+  // 이미 신청한 학생에게는 지난 신청을 다시 보여 주지 않는다.
+  if (ended && profile.appliedThisTerm) return null;
+  const available = ended
+    ? suitable.map((item) => ({ ...item, steps: item.program.steps.map((step) => plan(step, today)) }))
+    : open;
   const rank = ({ program, status }: (typeof available)[number]) =>
     hasApplied(program, profile) ? 0 : (program.level === 'basic' ? 3 : 1) + (status === 'pass' ? 0 : 1);
   const [chosen] = [...available].sort((a, b) => rank(a) - rank(b));
@@ -60,6 +69,7 @@ export function recommend(
           .filter((item) => item !== chosen && isScholarship(item.program))
           .map((item) => item.program.id)
       : [],
+    ended,
   };
 }
 

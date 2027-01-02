@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
+import { SAMPLE_DAY } from '../lib/answers.ts';
 import { toCalendar } from '../lib/calendar.ts';
 import { copy, fill } from '../lib/copy.ts';
 import { courseName, documentOf, evidenceOf, programData, programOf } from '../lib/data.ts';
 import { describeMissing, LEVEL_NAMES } from '../lib/eligibility.ts';
 import { formatDay, formatPeriod } from '../lib/format.ts';
-import { askIfApplied, closest, dueOf, hasApplied, hasEnded, type Recommendation } from '../lib/recommend.ts';
+import { askIfApplied, closest, dueOf, hasApplied, type Recommendation } from '../lib/recommend.ts';
 import type { Profile, Program, ProgramResult } from '../lib/types.ts';
 import { Card } from './Card.tsx';
 import { Icon } from './icons.tsx';
@@ -115,7 +116,7 @@ interface PlanProps {
 /** 먼저 할 일 하나를 제목으로, 그 장학금을 카드로 보여 준다. */
 function Plan({ recommendation, result, profile }: PlanProps) {
   const program = programOf(recommendation.programId);
-  const { steps, status } = recommendation;
+  const { steps, status, ended } = recommendation;
   const [first] = steps;
   const step = stepOf(program, first.stepId);
   const isOpen = first.startsOn === null;
@@ -124,23 +125,35 @@ function Plan({ recommendation, result, profile }: PlanProps) {
   const [cannotSave, setCannotSave] = useState(false);
   return (
     <>
-      <h1>{fill(copy.result[state], { 장학금: program.shortName })}</h1>
+      <h1>{fill(copy.result[ended && state === 'pass' ? 'met' : state], { 장학금: program.shortName })}</h1>
+      {ended && <p className="lead">{fill(copy.result.ended, { 날짜: formatDay(first.due) })}</p>}
       <Card program={program} steps={steps} status={state} path={result.best} />
       <div className="actions">
-        {isOpen && (
-          <a className="button" href={step.places[0].url} target="_blank" rel="noreferrer">
-            {fill(copy.result.go, { 단계: first.name })}
+        {ended ? (
+          <a className="button" data-kind="soft" href={`/?day=${SAMPLE_DAY}#result`}>
+            <Icon name="calendar" />
+            {copy.result.pinned}
           </a>
+        ) : (
+          <>
+            {isOpen && (
+              <a className="button" href={step.places[0].url} target="_blank" rel="noreferrer">
+                {fill(copy.result.go, { 단계: first.name })}
+              </a>
+            )}
+            <button
+              className="button"
+              data-kind={isOpen ? 'soft' : undefined}
+              type="button"
+              onClick={() =>
+                IN_APP.test(navigator.userAgent) ? setCannotSave(true) : saveCalendar(program, recommendation)
+              }
+            >
+              <Icon name="calendar" />
+              {copy.result.calendar}
+            </button>
+          </>
         )}
-        <button
-          className="button"
-          data-kind={isOpen ? 'soft' : undefined}
-          type="button"
-          onClick={() => (IN_APP.test(navigator.userAgent) ? setCannotSave(true) : saveCalendar(program, recommendation))}
-        >
-          <Icon name="calendar" />
-          {copy.result.calendar}
-        </button>
       </div>
       {cannotSave && (
         <p className="warning" role="status">
@@ -149,7 +162,7 @@ function Plan({ recommendation, result, profile }: PlanProps) {
         </p>
       )}
       <p className="quiet">{program.amount.how}</p>
-      {first.late && (
+      {first.late && !ended && (
         <p className="warning">
           <Icon name="alert" />
           {step.lateNote ?? copy.result.late}
@@ -204,20 +217,10 @@ function Nothing({ outcome: { profile, results, today } }: Pick<Props, 'outcome'
       </>
     );
   }
-  const ended = programData.programs.find(
-    (program) =>
-      hasEnded(program, profile, today) &&
-      results.some((result) => result.programId === program.id && result.status !== 'fail'),
-  );
-  const near = ended ? null : closest(results);
+  const near = closest(results);
   return (
     <>
       <h1>{copy.result.nothing}</h1>
-      {ended && (
-        <p className="lead">
-          {fill(copy.result.ended, { 장학금: ended.shortName, 날짜: formatDay(dueOf(ended.steps[0], today)) })}
-        </p>
-      )}
       {near && (
         <p className="lead">
           {fill(copy.result.near, {
@@ -264,7 +267,7 @@ function Todo({ recommendation, profile, today, done, onToggle, onApplied }: Tod
       )}
       {steps.map((step) => (
         <StepGroup key={step.id} step={step} today={today} done={done} onToggle={onToggle}>
-          {level && !applied && step.id === 'apply' && (
+          {level && !applied && !recommendation.ended && step.id === 'apply' && (
             <button className="button" data-kind="soft" type="button" onClick={() => onApplied(level)}>
               <Icon name="check" />
               {copy.todo.mark}
