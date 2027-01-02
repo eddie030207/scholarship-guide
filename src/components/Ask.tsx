@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from 'react';
-import { copy } from '../lib/copy.ts';
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { copy, fill } from '../lib/copy.ts';
 import { programData } from '../lib/data.ts';
-import { EXAMPLES, MAX_LENGTH, type AskState, type Reply } from '../lib/useAsk.ts';
+import type { Reply } from '../lib/lines.ts';
+import { EXAMPLES, MAX_LENGTH, type AskState } from '../lib/useAsk.ts';
 import { ConflictBox, SourceLink } from './Evidence.tsx';
 import { Icon } from './icons.tsx';
 
@@ -13,6 +14,14 @@ interface Props {
 export function Ask({ state, onAsk }: Props) {
   const [question, setQuestion] = useState('');
   const isAsking = state.step === 'asking';
+  const answer = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isAsking) return;
+    // 긴 답 아래의 예시를 눌러도 기다리는 표시가 보이게 올린다.
+    const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    answer.current?.scrollIntoView({ block: 'nearest', behavior: isCalm ? 'auto' : 'smooth' });
+  }, [isAsking]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -41,20 +50,20 @@ export function Ask({ state, onAsk }: Props) {
         </button>
       </form>
       <p className="quiet">{copy.ask.privacy}</p>
-      <div aria-live="polite">
-        {state.step === 'asking' && (
-          <div className="reply">
+      <div ref={answer} className="answer" aria-live="polite">
+        {state.step !== 'idle' && (
+          <article className="reply">
             <h2>{state.question}</h2>
-            <p className="reply-text" data-waiting="">{copy.ask.searching}</p>
-          </div>
+            {state.step === 'asking' && <Waiting reading={state.reading} />}
+            {state.step === 'failed' && (
+              <p className="warning">
+                <Icon name="alert" />
+                {state.message}
+              </p>
+            )}
+            {state.step === 'done' && <ReplyBody reply={state.reply} />}
+          </article>
         )}
-        {state.step === 'failed' && (
-          <p className="warning">
-            <Icon name="alert" />
-            {state.message}
-          </p>
-        )}
-        {state.step === 'done' && <ReplyView question={state.question} reply={state.reply} />}
       </div>
       <section className="examples">
         <h2>{copy.ask.examples}</h2>
@@ -64,7 +73,7 @@ export function Ask({ state, onAsk }: Props) {
             <li key={example}>
               <button type="button" disabled={isAsking} onClick={() => onAsk(example)}>
                 {example}
-                <Icon name="next" />
+                {isAsking && state.question === example ? <Dots /> : <Icon name="next" />}
               </button>
             </li>
           ))}
@@ -74,12 +83,55 @@ export function Ask({ state, onAsk }: Props) {
   );
 }
 
-function ReplyView({ question, reply }: { question: string; reply: Reply }) {
+const SLOW_AFTER = 8000;
+
+/** 답을 기다리는 동안 AI가 실제로 읽고 있는 공지를 보여 준다. */
+function Waiting({ reading }: { reading: string[] }) {
+  const [isSlow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SLOW_AFTER);
+    return () => clearTimeout(timer);
+  }, []);
+  const text = isSlow
+    ? copy.ask.slow
+    : reading.length > 0
+      ? fill(copy.ask.reading, { '공지 수': reading.length })
+      : copy.ask.searching;
+  return (
+    <>
+      <p className="reply-text waiting">
+        <Dots />
+        <span key={text}>{text}</span>
+      </p>
+      {reading.length > 0 && (
+        <ul className="reading" aria-hidden="true">
+          {reading.map((title, order) => (
+            <li key={title} style={{ '--order': order } as CSSProperties}>
+              <Icon name="paper" />
+              {title}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+function Dots() {
+  return (
+    <span className="dots" aria-hidden="true">
+      <i />
+      <i />
+      <i />
+    </span>
+  );
+}
+
+function ReplyBody({ reply }: { reply: Reply }) {
   const conflicts = reply.passages.filter((passage) => passage.sourceId === null);
   const sources = reply.passages.filter((passage) => passage.sourceId !== null);
   return (
-    <article className="reply">
-      <h2>{question}</h2>
+    <>
       {reply.kind === 'answer' && (
         <>
           <p className="reply-text">{reply.text}</p>
@@ -105,7 +157,7 @@ function ReplyView({ question, reply }: { question: string; reply: Reply }) {
           </ul>
         </>
       )}
-    </article>
+    </>
   );
 }
 

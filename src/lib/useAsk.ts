@@ -1,18 +1,14 @@
 import { useState } from 'react';
 import { copy } from './copy.ts';
+import { readLines, type Reply } from './lines.ts';
 import { maskPersonal } from './mask.ts';
-
-export interface Reply {
-  kind: 'answer' | 'passages' | 'none';
-  text: string | null;
-  passages: { id: string; title: string; text: string; sourceId: string | null; conflictId: string | null }[];
-}
 
 export type AskState =
   | { step: 'idle' }
-  | { step: 'asking'; question: string }
+  /** reading은 AI가 지금 읽고 있는 공지의 제목이다. 아직 찾는 중이면 비어 있다. */
+  | { step: 'asking'; question: string; reading: string[] }
   | { step: 'done'; question: string; reply: Reply }
-  | { step: 'failed'; message: string };
+  | { step: 'failed'; question: string; message: string };
 
 export const MAX_LENGTH = 300;
 
@@ -26,19 +22,24 @@ export function useAsk() {
   async function ask(text: string) {
     // 개인정보는 이 브라우저를 떠나기 전에 가린다.
     const question = maskPersonal(text.trim());
-    setState({ step: 'asking', question });
+    const fail = (message: string) => setState({ step: 'failed', question, message });
+    setState({ step: 'asking', question, reading: [] });
     try {
       const response = await fetch('/api/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question }),
       });
-      const body = await response.json();
-      setState(
-        response.ok ? { step: 'done', question, reply: body } : { step: 'failed', message: body.message },
-      );
+      if (!response.ok) return fail((await response.json()).message);
+      let reply: Reply | null = null;
+      for await (const line of readLines(response.body!)) {
+        if ('reading' in line) setState({ step: 'asking', question, reading: line.reading });
+        else reply = line.reply;
+      }
+      if (reply) setState({ step: 'done', question, reply });
+      else fail(copy.ask.failed);
     } catch {
-      setState({ step: 'failed', message: copy.ask.failed });
+      fail(copy.ask.failed);
     }
   }
 

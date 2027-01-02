@@ -7,6 +7,7 @@ import { copy, fill } from '../../../lib/copy.ts';
 import { programData, sources } from '../../../lib/data.ts';
 import { buildKnowledge } from '../../../lib/knowledge.ts';
 import { createSearch } from '../../../lib/search.ts';
+import type { AskLine } from '../../../lib/lines.ts';
 
 export const maxDuration = 30;
 
@@ -26,17 +27,32 @@ export async function POST(request: Request) {
     return Response.json({ message: fill(copy.ask.badLength, { 최대: MAX_LENGTH }) }, { status: 400 });
   }
 
-  const { kind, text, passages } = await answerQuestion(question, knowledge, search, ai);
-  return Response.json({
-    kind,
-    text,
-    passages: passages.map((item) => ({
-      id: item.id,
-      title: item.title,
-      text: item.text,
-      sourceId: item.sourceId,
-      conflictId: item.conflictId,
-    })),
+  // 답을 다 쓸 때까지 몇 초가 걸리므로, 찾은 공지의 제목을 먼저 보내고 답을 이어서 보낸다.
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      const send = (line: AskLine) => controller.enqueue(encoder.encode(`${JSON.stringify(line)}\n`));
+      const { kind, text, passages } = await answerQuestion(question, knowledge, search, ai, (reading) =>
+        send({ reading }),
+      );
+      send({
+        reply: {
+          kind,
+          text,
+          passages: passages.map(({ id, title, text: body, sourceId, conflictId }) => ({
+            id,
+            title,
+            text: body,
+            sourceId,
+            conflictId,
+          })),
+        },
+      });
+      controller.close();
+    },
+  });
+  return new Response(stream, {
+    headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' },
   });
 }
 

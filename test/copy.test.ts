@@ -44,6 +44,7 @@ const SLOTS: Record<string, string[]> = {
   'reasons.basicWhileApplied': ['단계'],
   'reasons.received': ['단계'],
   'reasons.oncePerTerm': ['단계'],
+  'ask.reading': ['공지 수'],
   'ask.badLength': ['최대'],
   'sample.note': ['날짜', '학년', '과목 수'],
   'footer.notice': ['날짜'],

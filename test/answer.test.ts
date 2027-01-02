@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { answerQuestion, type Ai, type Chat, type ChatMessage } from '../src/lib/answer.ts';
 import { createAi, readSettings } from '../src/lib/chat.ts';
 import { buildKnowledge } from '../src/lib/knowledge.ts';
+import { readLines } from '../src/lib/lines.ts';
 import { maskPersonal } from '../src/lib/mask.ts';
 import { createSearch } from '../src/lib/search.ts';
 
@@ -234,4 +235,32 @@ test('예비 서비스의 키가 비어 있으면 기본 서비스만 쓴다', (
   const env = { AI_BASE_URL: 'https://main.example/v1', AI_API_KEY: 'k', AI_MODELS: 'a' };
   const backup = { AI_BACKUP_BASE_URL: 'https://backup.example/v1', AI_BACKUP_API_KEY: '', AI_BACKUP_MODELS: 'b' };
   assert.deepEqual(readSettings({ ...env, ...backup }), readSettings(env));
+});
+
+test('답을 쓰기 전에 지금 읽는 공지의 제목을 알린다', async () => {
+  const order: string[] = [];
+  const write: Chat = async () => {
+    order.push('쓰기');
+    return JSON.stringify({ answerable: false });
+  };
+  await answerQuestion(QUESTION, knowledge, search, { pick: noPick, write }, (titles) => order.push(...titles));
+  assert.equal(order.at(-1), '쓰기');
+  assert.ok(order.includes(knowledge.find((item) => item.id === 'milestone-amount')!.title), order.join(', '));
+  // 안내가 서로 다르다고 정리한 문단은 공지가 아니므로 넣지 않는다.
+  assert.ok(order.every((title) => !knowledge.some((item) => item.sourceId === null && item.title === title)));
+});
+
+test('줄 중간에서 끊겨 와도 한 줄씩 읽는다', async () => {
+  const text = `${JSON.stringify({ reading: ['마일스톤 장학금'] })}\n${JSON.stringify({ reply: { kind: 'none', text: null, passages: [] } })}\n`;
+  const bytes = new TextEncoder().encode(text);
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      // 한글 한 글자가 둘로 나뉘는 자리까지 모두 잘라 보낸다.
+      for (let index = 0; index < bytes.length; index += 5) controller.enqueue(bytes.slice(index, index + 5));
+      controller.close();
+    },
+  });
+  const lines = [];
+  for await (const line of readLines(body)) lines.push(line);
+  assert.deepEqual(lines, [{ reading: ['마일스톤 장학금'] }, { reply: { kind: 'none', text: null, passages: [] } }]);
 });

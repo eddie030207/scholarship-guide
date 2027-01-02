@@ -2,7 +2,7 @@
   {"q": "마일스톤 장학금 금액은 어떻게 되나요?", "from": "공식 피드백 게시판", "expect": ["milestone-amount"]},
   {"q": "부트캠프 이수자 및 이수 예정자 4학년라는 건 4학년만 대상이라는건가요 ???", "from": "공식 피드백 게시판", "expect": ["milestone-target"]},
   {"q": "TOPCIT도 기간 안에 쳐야 인정인가요", "from": "공식 피드백 게시판", "expect": ["topcit"]},
-  {"q": "1000점을 다 채워야 높은 장학금을 받을 확률이 높은건가요 ??", "from": "공식 피드백 게시판", "expect": ["milestone-target"]},
+  {"q": "1000점을 다 채워야 높은 장학금을 받을 확률이 높은건가요 ??", "from": "공식 피드백 게시판", "expect": ["milestone-cutoff"]},
   {"q": "고급형 장학금 얼마예요?", "expect": ["track-amount"]},
   {"q": "중급형 신청 언제까지야?", "expect": ["apply-period", "conflict-apply-deadline"]},
   {"q": "서류 보완은 어디서 해요?", "expect": ["supplement"]},
@@ -87,5 +87,7 @@
   {"q": "창업 수업 들은 것도 마일리지 점수 되나요?", "expect": ["score-track"]},
   {"q": "2월에 졸업하는데 언제 한 활동까지 인정돼요?", "expect": ["milestone-old-period", "milestone-period"]},
   {"q": "클라우드 중급형은 컴퓨터알고리즘 꼭 들어야 해요?", "expect": ["conflict-cloud-required"]},
-  {"q": "활동계획서는 어디서 받아요?", "expect": ["form-file"]}
+  {"q": "활동계획서는 어디서 받아요?", "expect": ["form-file"]},
+  {"q": "마일스톤은 4학년만 대상인가요?", "expect": ["milestone-target"]},
+  {"q": "1,000점을 다 채워야 장학금을 받나요?", "expect": ["milestone-cutoff"]}
 ]

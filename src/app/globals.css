@@ -1178,7 +1178,12 @@ blockquote {
   padding: 11px 16px;
 }
 
+.answer {
+  scroll-margin: 16px;
+}
+
 .reply-text {
+  animation: enter 0.3s ease-out both;
   background: var(--fill);
   border-radius: 20px 20px 20px 6px;
   font-size: 16.5px;
@@ -1186,8 +1191,90 @@ blockquote {
   padding: 14px 17px;
 }
 
-.reply-text[data-waiting] {
+/* 답을 기다리는 동안 점이 튀고, 읽고 있는 공지 위로 빛이 지나간다. */
+.waiting {
+  align-items: center;
   color: var(--soft);
+  display: flex;
+  gap: 11px;
+}
+
+.waiting > span:last-child {
+  animation: enter 0.25s ease-out both;
+}
+
+.dots {
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+}
+
+.dots i {
+  animation: hop 1.2s ease-in-out infinite;
+  background: var(--main);
+  border-radius: 50%;
+  height: 7px;
+  opacity: 0.35;
+  width: 7px;
+}
+
+.dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes hop {
+  30% {
+    opacity: 1;
+    transform: translateY(-5px);
+  }
+
+  60% {
+    opacity: 0.35;
+    transform: none;
+  }
+}
+
+.reading {
+  display: grid;
+  gap: 8px;
+  justify-self: stretch;
+}
+
+.reading li {
+  align-items: center;
+  animation: enter 0.3s calc(var(--order) * 90ms) ease-out both;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  display: flex;
+  font-size: 15px;
+  gap: 9px;
+  overflow: hidden;
+  padding: 10px 14px;
+  position: relative;
+}
+
+.reading .icon {
+  color: var(--main);
+}
+
+.reading li::after {
+  animation: scan 1.8s calc(var(--order) * 220ms + 250ms) ease-in-out infinite;
+  background: linear-gradient(100deg, transparent 20%, rgb(31 98 212 / 0.14) 50%, transparent 80%);
+  content: '';
+  inset: 0;
+  position: absolute;
+  transform: translateX(-100%);
+}
+
+@keyframes scan {
+  70%,
+  100% {
+    transform: translateX(100%);
+  }
 }
 
 .reply h3 {
@@ -1242,6 +1329,10 @@ blockquote {
 
 .examples button .icon {
   color: var(--soft);
+}
+
+.examples button:disabled:not(:has(.dots)) {
+  opacity: 0.5;
 }
 
 .examples button:hover:enabled {
@@ -1401,7 +1492,8 @@ footer ul {
 
 @media (prefers-reduced-motion: reduce) {
   *,
-  *::before {
+  *::before,
+  *::after {
     animation: none !important;
     transition: none !important;
   }
