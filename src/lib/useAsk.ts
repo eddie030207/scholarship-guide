@@ -11,6 +11,8 @@ export type AskState =
   | { step: 'failed'; question: string; message: string };
 
 export const MAX_LENGTH = 300;
+/** 읽고 있는 공지가 바로 사라지면 깜빡이는 것처럼 보이므로, 적어도 이만큼은 보여 준다. */
+const MIN_READING = 1000;
 
 /** 공식 피드백 게시판에 올라온 질문이다. 표현만 다듬었다. */
 export const EXAMPLES = [copy.ask.example1, copy.ask.example2, copy.ask.example3, copy.ask.example4];
@@ -32,10 +34,16 @@ export function useAsk() {
       });
       if (!response.ok) return fail((await response.json()).message);
       let reply: Reply | null = null;
+      let readUntil = 0;
       for await (const line of readLines(response.body!)) {
-        if ('reading' in line) setState({ step: 'asking', question, reading: line.reading });
-        else reply = line.reply;
+        if ('reading' in line) {
+          setState({ step: 'asking', question, reading: line.reading });
+          readUntil = Date.now() + MIN_READING;
+        } else {
+          reply = line.reply;
+        }
       }
+      await new Promise((resolve) => setTimeout(resolve, readUntil - Date.now()));
       if (reply) setState({ step: 'done', question, reply });
       else fail(copy.ask.failed);
     } catch {
